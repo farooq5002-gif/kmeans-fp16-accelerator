@@ -39,6 +39,12 @@ TESTS = {
                 "dist_unit.v", "argmin_unit.v", "accum_update.v",
                 "kmeans_top.v"],
     },
+    "tb_edge_cases": {
+        "tb": "tb_edge_cases.v",
+        "rtl": ["fp16_addsub.v", "fp16_mul.v", "fp16_cmp.v",
+                "dist_unit.v", "argmin_unit.v", "accum_update.v",
+                "kmeans_top.v"],
+    },
 }
 
 

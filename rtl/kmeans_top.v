@@ -11,10 +11,11 @@
  *     - Feeds the point and all K centroids into `dist_parallel` to compute
  *       all K squared Euclidean distances (d0, d1, d2, ...) in parallel.
  *     - Feeds those distances into `argmin_unit` to find the nearest cluster
- *       label and stores it in label_mem.
+ *       label, stores it in label_mem, and accumulates the point into
+ *       `accum_update`.
  *
- *   Note (Part D): UPDATE currently keeps centroids unchanged before Part E
- *   adds the hardware accumulator/divider (`accum_update.v`).
+ *   In UPDATE, latches the new centroids computed by `accum_update`
+ *   (sum / count per cluster; empty clusters keep their old centroid).
  */
 
 module kmeans_top #(
@@ -65,8 +66,11 @@ module kmeans_top #(
     // ── Datapath Wires (clearly named for VCD/GTKWave) ───────
     wire [DIM*16-1:0]   current_point;
     wire [K*DIM*16-1:0] centroid;
+    wire [K*DIM*16-1:0] updated_centroids;
     wire [K*16-1:0]     distance;
     wire [15:0]         min_dist;
+    wire                accum_clear;
+    wire                accum_en;
 
     reg  [ITER_W-1:0]   iter_count;
     integer             idx;
@@ -115,6 +119,26 @@ module kmeans_top #(
         .min_dist  (min_dist)
     );
 
+    // ── Per-Cluster Accumulator & Centroid Update ────────────
+    assign accum_clear = (state == LOAD) || (state == CHECK);
+    assign accum_en    = (state == ASSIGN);
+
+    accum_update #(
+        .NUM_POINTS (NUM_POINTS),
+        .K          (K),
+        .DIM        (DIM),
+        .LABEL_W    (LABEL_W)
+    ) u_accum_update (
+        .clk           (clk),
+        .rst           (rst),
+        .clear         (accum_clear),
+        .accum_en      (accum_en),
+        .point_in      (current_point),
+        .label_in      (label),
+        .old_centroids (centroid),
+        .new_centroids (updated_centroids)
+    );
+
     // ── Control FSM ──────────────────────────────────────────
     always @(posedge clk) begin
         if (rst) begin
@@ -154,7 +178,10 @@ module kmeans_top #(
                 end
 
                 UPDATE: begin
-                    // Part D placeholder: centroids stay unchanged until Part E
+                    // Latch updated centroids from accum_update
+                    for (idx = 0; idx < K*DIM; idx = idx + 1) begin
+                        centroid_mem[idx] <= updated_centroids[idx*16 +: 16];
+                    end
                     state <= CHECK;
                 end
 

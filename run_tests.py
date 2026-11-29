@@ -36,7 +36,8 @@ TESTS = {
     "tb_kmeans_top": {
         "tb": "tb_kmeans_top.v",
         "rtl": ["fp16_addsub.v", "fp16_mul.v", "fp16_cmp.v",
-                "dist_unit.v", "argmin_unit.v", "kmeans_top.v"],
+                "dist_unit.v", "argmin_unit.v", "accum_update.v",
+                "kmeans_top.v"],
     },
 }
 

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<title>K-Means FP16 Accelerator - Project Report</title>
+<style>
+body { font-family: Arial, sans-serif; max-width: 850px; margin: 40px auto; line-height: 1.55; color: #1f2937; padding: 0 20px; }
+h1 { color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; }
+h2 { color: #1d4ed8; margin-top: 28px; }
+h3 { color: #1e3a8a; margin-top: 20px; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14px; }
+th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+th { background: #eff6ff; font-weight: bold; }
+pre { background: #f3f4f6; border: 1px solid #e5e7eb; padding: 12px; border-radius: 4px; font-family: Consolas, monospace; font-size: 13px; overflow-x: auto; }
+code { background: #f3f4f6; padding: 1px 4px; border-radius: 3px; font-family: Consolas, monospace; font-size: 90%; }
+hr { border: none; border-top: 1px solid #e5e7eb; margin: 22px 0; }
+</style>
+</head>
+<body>
+<h1>Project Report: K-Means Clustering Hardware Accelerator (FP16)</h1>
+<p><strong>Course:</strong> 1BEC302 <strong>Language &amp; Tools:</strong> Verilog-2001, Icarus Verilog (<code>iverilog</code> / <code>vvp</code>), GTKWave, Python 3 (standard library) <strong>Target:</strong> Simulation-verified parallel hardware accelerator for 2D K-Means clustering in IEEE 754 Half-Precision (FP16)</p>
+<hr>
+<h2>1. Abstract &amp; Motivation</h2>
+<p>K-Means is a foundational unsupervised clustering algorithm used in machine learning, image segmentation, and pattern recognition. Its inner loop computes distances from every data point to all <code>K</code> cluster centroids and selects the nearest cluster (<code>argmin</code>). Because the distance to each of the <code>K</code> centroids is independent, the workload maps naturally to parallel hardware.</p>
+<p>This project implements a parameterized K-Means clustering accelerator in Verilog using <strong>IEEE 754 half-precision floating-point (FP16)</strong> arithmetic. Using FP16 instead of FP32 halves register, memory, and datapath widths while keeping sufficient dynamic range (<code>6.1e-5</code> to <code>65504</code>) for clustering workloads — the same trade-off used in modern AI/ML accelerators.</p>
+<hr>
+<h2>2. System Specifications</h2>
+<table>
+<tr><th>Parameter / Feature</th><th>Value / Choice</th><th>Notes</th></tr>
+<tr><td><strong>Data Format</strong></td><td>IEEE 754 FP16 (1 sign, 5 exp, 10 mantissa)</td><td>Bias = 15, round-to-nearest-even</td></tr>
+<tr><td><strong>Dimensions (`DIM`)</strong></td><td><code>2</code> (<code>x</code>, <code>y</code>)</td><td>Parameterized across RTL</td></tr>
+<tr><td><strong>Clusters (`K`)</strong></td><td><code>3</code></td><td>Parameterized via <code>generate</code></td></tr>
+<tr><td><strong>Dataset Size (`NUM_POINTS`)</strong></td><td><code>32</code> points</td><td>Parameterized (<code>POINTS_FILE</code> via <code>$readmemh</code>)</td></tr>
+<tr><td><strong>Iterations (`ITERATIONS`)</strong></td><td><code>5</code> fixed passes</td><td>Parameterized</td></tr>
+<tr><td><strong>Distance Metric</strong></td><td>Squared Euclidean: d² = (x − cₓ)² + (y − cᵧ)²</td><td>Avoids expensive <code>sqrt</code>; preserves ordering</td></tr>
+<tr><td><strong>Initial Centroids</strong></td><td>First <code>K</code> points of dataset</td><td>Loaded from <code>init_centroids.mem</code></td></tr>
+<tr><td><strong>Empty Cluster Rule</strong></td><td>Keeps previous centroid</td><td>Prevents divide-by-zero</td></tr>
+<tr><td><strong>Golden Reference</strong></td><td>Pure Python 3 (<code>struct.pack(&#x27;&lt;e&#x27;, ...)</code>)</td><td>Rounds after every arithmetic operation</td></tr>
+</table>
+<hr>
+<h2>3. IEEE 754 FP16 Arithmetic Design</h2>
+<p>Each 16-bit number is formatted as <code>{sign[15], exp[14:10], mantissa[9:0]}</code>:</p>
+<ul><li><strong>Zero:</strong> <code>exp == 0</code> (subnormals are flushed to zero).</li><li><strong>Normal values:</strong> (-1)^sign × (1 + mantissa / 1024) × 2^(exp - 15) for <code>exp</code> in [1, 30].</li><li><strong>Max representable value:</strong> <code>0x7BFF</code> (65504.0). Overflow saturates to ±65504.0.</li><li><strong>NaN / Inf:</strong> Excluded by specification to keep the datapath compact and predictable.</li></ul>
+<h3>Custom FP16 Arithmetic Modules</h3>
+<ol><li><strong>`fp16_addsub.v`</strong> (combinational, <code>mode=0</code> add, <code>mode=1</code> subtract)</li></ol>
+<ul><li>Flips <code>b[15]</code> when <code>mode=1</code>.</li><li>Extracts implicit leading <code>1</code> into 13-bit mantissas (<code>{1, man, 2&#x27;b00}</code> with 2 guard bits).</li><li>Aligns the smaller-exponent mantissa by right-shifting by <code>exp_big - exp_small</code>.</li><li>Adds or subtracts magnitudes, normalizes the leading <code>1</code> to bit 12, applies <strong>round-to-nearest-even</strong>, and saturates if <code>result_exp &gt;= 31</code> (using a 6-bit <code>result_exp</code> to prevent wrap-around).</li></ul>
+<ol><li><strong>`fp16_mul.v`</strong> (combinational)</li></ol>
+<ul><li>Computes <code>result_sign = sign_a ^ sign_b</code> and <code>exp_sum = exp_a + exp_b - 15</code>.</li><li>Multiplies two 11-bit mantissas (<code>{1, man}</code>) to obtain a 22-bit product.</li><li>Normalizes (checks bit 21 for [2, 4) vs [1, 2) range) and rounds to nearest-even using 12-bit <code>man_rounded</code> (so <code>11&#x27;h7FF + 1</code> carry-out triggers renormalization and exponent increment cleanly).</li></ul>
+<ol><li><strong>`fp16_cmp.v`</strong> (combinational, outputs <code>lt</code>, <code>eq</code>, <code>gt</code>)</li></ol>
+<ul><li>Treats <code>+0</code> (<code>0x0000</code>) and <code>-0</code> (<code>0x8000</code>) as equal.</li><li>Compares signs first; for equal signs compares exponent then mantissa (reversed when both operands are negative).</li></ul>
+<hr>
+<h2>4. Hardware Architecture</h2>
+<h3>4.1 Top-Level Block Diagram (<code>kmeans_top.v</code>)</h3>
+<pre>+------------------------------------------------------------------------+
+|                              kmeans_top                                |
+|                                                                        |
+|  +------------------------------------------------------------------+  |
+|  | Control FSM:  LOAD (0) -&gt; ASSIGN (1) -&gt; UPDATE (2) -&gt; CHECK (3)  |  |
+|  |                                                    -&gt; DONE (4)   |  |
+|  +------------------------------------------------------------------+  |
+|                                                                        |
+|  [init_centroid_mem] --(on LOAD/rst)--&gt; [centroid_mem (3 x 2 x FP16)]  |
+|  [point_mem (32 x 2 x FP16)] ------------+             |               |
+|                                          v             v               |
+|                                   +-------------------------+          |
+|                                   |     dist_parallel       |          |
+|                                   | (K=3 parallel dist_unit)|          |
+|                                   +-------------------------+          |
+|                                                | d0, d1, d2            |
+|                                                v                       |
+|                                   +-------------------------+          |
+|                                   |       argmin_unit       |          |
+|                                   | (K-1 fp16_cmp chain)    |          |
+|                                   +-------------------------+          |
+|                                        |               |               |
+|                                        v               v               |
+|                             [label_mem (32x2b)]  [accum_update]        |
+|                                                  (Q39.24 + recip_lut)  |
+|                                                        | new centroids |
+|                                                        +--&gt; centroid_mem
++------------------------------------------------------------------------+</pre>
+<h3>4.2 Distance Unit (<code>dist_unit.v</code>) &amp; Parallel Bank (<code>dist_parallel</code>)</h3>
+<p><code>dist_unit</code> is parameterized by <code>DIM</code> using a <code>generate</code> loop over <code>d = 0 .. DIM-1</code>:</p>
+<ul><li>Subtracts <code>point[d] - centroid[d]</code> (<code>fp16_addsub</code>, <code>mode=1</code>)</li><li>Squares the difference (<code>fp16_mul</code>)</li><li>Sums squared differences across all dimensions (<code>fp16_addsub</code>, <code>mode=0</code>)</li></ul>
+<p><code>dist_parallel</code> instantiates <code>K</code> independent <code>dist_unit</code> modules via <code>generate</code>, computing <code>d0</code>, <code>d1</code>, and <code>d2</code> simultaneously in the same clock cycle window.</p>
+<pre>  p.x ---&gt;| fp16_addsub |--- dx ---&gt;| fp16_mul |--- dx^2 ---+
+  c.x ---&gt;|  (sub, m=1) |           | (square) |            |---&gt;| fp16_addsub |---&gt; d^2
+                                                            |    |  (add, m=0) |
+  p.y ---&gt;| fp16_addsub |--- dy ---&gt;| fp16_mul |--- dy^2 ---+
+  c.y ---&gt;|  (sub, m=1) |           | (square) |</pre>
+<h3>4.3 Nearest-Centroid Selector (<code>argmin_unit.v</code>)</h3>
+<p><code>argmin_unit</code> uses a <code>generate</code> chain of <code>K - 1</code> <code>fp16_cmp</code> units (<code>LABEL_W = $clog2(K)</code>):</p>
+<ul><li>Initializes <code>best_dist[0] = d0</code>, <code>best_idx[0] = 0</code>.</li><li>For <code>k = 1 .. K-1</code>, updates <code>best_dist[k]</code> and <code>best_idx[k]</code> only when <code>d[k] &lt; best_dist[k-1]</code>.</li><li>On an exact distance tie (<code>eq == 1</code>), the lower cluster index is preserved, matching the Python golden model.</li></ul>
+<h3>4.4 Accumulator &amp; Centroid Update (<code>accum_update.v</code>)</h3>
+<p>Accumulating 32 FP16 coordinates sequentially in FP16 can suffer precision drift. To avoid this and avoid building a complex iterative FP16 divider:</p>
+<ol><li><strong>FP16 → Q39.24 Fixed-Point:</strong> Each coordinate is converted to a 64-bit signed fixed-point integer scaled by 2²⁴ (<code>mag = {1, man} &lt;&lt; (exp - 1)</code>), preserving exact precision for normal FP16 numbers from 2⁻¹⁴ up to 32 × 65504 without overflow.</li><li><strong>Accumulation during `ASSIGN`:</strong> When <code>accum_en == 1</code>, <code>point_in</code> is added to <code>sum_mem[label_in * DIM + d]</code> and <code>count_mem[label_in]</code> increments.</li><li><strong>Division via Reciprocal Multiply:</strong> During <code>UPDATE</code>, for each cluster <code>k</code>:</li></ol>
+<ul><li>If <code>count_mem[k] == 0</code>, <code>new_centroids</code> outputs <code>old_centroids</code> (empty cluster unchanged).</li><li>Otherwise, <code>sum_mem</code> is multiplied by a precomputed Q1.24 reciprocal ROM entry <code>recip_lut[count] = ((1 &lt;&lt; 24) + (count &gt;&gt; 1)) / count</code> and arithmetically shifted right by 24 (<code>(sum * recip) &gt;&gt;&gt; 24</code>), then converted back to FP16 with round-to-nearest-even (<code>q24_to_fp16</code>).</li></ul>
+<h3>4.5 Control FSM (<code>kmeans_top.v</code>)</h3>
+<pre>  [START] ---&gt; (0: LOAD) ---[start == 1]---&gt; (1: ASSIGN) &lt;--+
+                                               |    |       |
+                   [point_index &lt; NUM_PTS-1] --+    |       | [iter_count &lt; ITER-1]
+                                                    v       |
+                  (4: DONE) &lt;--[iter == ITER-1]-- (3: CHECK) &lt;-- (2: UPDATE)</pre>
+<table>
+<tr><th>State</th><th>Encoding (<code>state[2:0]</code>)</th><th>Action</th></tr>
+<tr><td><code>LOAD</code></td><td><code>3&#x27;d0</code></td><td>Copies <code>init_centroid_mem</code> to <code>centroid_mem</code>, clears counters, asserts <code>accum_clear</code>, waits for <code>start=1</code>.</td></tr>
+<tr><td><code>ASSIGN</code></td><td><code>3&#x27;d1</code></td><td>Steps <code>point_index</code> from <code>0</code> to <code>NUM_POINTS-1</code>; latches <code>label_mem[point_index] &lt;= label</code>; asserts <code>accum_en=1</code>.</td></tr>
+<tr><td><code>UPDATE</code></td><td><code>3&#x27;d2</code></td><td>Latches <code>updated_centroids</code> from <code>accum_update</code> into <code>centroid_mem</code>.</td></tr>
+<tr><td><code>CHECK</code></td><td><code>3&#x27;d3</code></td><td>Asserts <code>accum_clear=1</code>; increments <code>iter_count</code> or asserts <code>done=1</code> and enters <code>DONE</code>.</td></tr>
+<tr><td><code>DONE</code></td><td><code>3&#x27;d4</code></td><td>Holds <code>done=1</code> with final <code>labels_out</code> and <code>centroids_out</code> stable.</td></tr>
+</table>
+<p><strong>Latency per iteration:</strong> <code>32</code> (<code>ASSIGN</code>) + <code>1</code> (<code>UPDATE</code>) + <code>1</code> (<code>CHECK</code>) = <code>34</code> clock cycles. <strong>Total simulation latency (5 iterations):</strong> 5 × 34 = 170 clock cycles.</p>
+<hr>
+<h2>5. Golden Model &amp; Dataset</h2>
+<p>Because <code>numpy</code> was unavailable in the target Python environment, <code>python/golden_model.py</code> implements IEEE 754 FP16 arithmetic using Python&#x27;s built-in <code>struct.pack(&#x27;&lt;e&#x27;, x)</code> / <code>struct.unpack(&#x27;&lt;e&#x27;, ...)</code> after every individual operation (<code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>).</p>
+<p><code>python/gen_vectors.py</code> creates a deterministic 32-point, 3-cluster 2D dataset (<code>seed=42</code>) where points 0, 1, and 2 seed the three clusters:</p>
+<ul><li><strong>Cluster 0:</strong> around (2, 2) — 11 points</li><li><strong>Cluster 1:</strong> around (20, 20) — 11 points</li><li><strong>Cluster 2:</strong> around (2, 20) — 10 points</li></ul>
+<p>All inputs and expected outputs are stored as hex <code>.mem</code> files in <code>data/</code>.</p>
+<hr>
+<h2>6. Verification &amp; Results</h2>
+<p>All verification is automated via <code>python run_tests.py</code>, compiling with <code>iverilog</code> and running self-checking testbenches under <code>vvp</code>.</p>
+<h3>6.1 Summary Table</h3>
+<table>
+<tr><th>Testbench</th><th>Scope</th><th>Pass Criteria</th><th>Result</th></tr>
+<tr><td><code>tb_fp16_units.v</code></td><td>64 vectors (16 add, 16 sub, 16 mul, 16 cmp)</td><td>≤ 1 ULP (add/sub/mul), exact (cmp)</td><td><strong>PASS</strong> (64/64, all <code>ulp_diff=0</code>)</td></tr>
+<tr><td><code>tb_dist_argmin.v</code></td><td>10 hand-picked 2D points vs 3 centroids</td><td>Distances ≤ 1 ULP, exact label</td><td><strong>PASS</strong> (10/10, 0 errors)</td></tr>
+<tr><td><code>tb_kmeans_top.v</code></td><td>Full 32-point, 5-iteration run (170 cycles)</td><td>32/32 exact labels, centroids ≤ 1%</td><td><strong>PASS</strong> (0 errors, max diff 0.0591%)</td></tr>
+<tr><td><code>tb_edge_cases.v</code></td><td>Empty cluster, identical points, near-65504</td><td>No hang, valid FP16, empty kept</td><td><strong>PASS</strong> (3/3 scenarios, 50 cycles each)</td></tr>
+</table>
+<h3>6.2 Full-System Centroid Comparison (<code>tb_kmeans_top</code>)</h3>
+<table>
+<tr><th>Cluster</th><th>Hardware Centroid (Dec)</th><th>Hardware (Hex)</th><th>Golden Centroid (Dec)</th><th>Golden (Hex)</th><th>Relative Diff</th></tr>
+<tr><td><strong>0</strong></td><td><code>(2.035156, 1.651367)</code></td><td><code>[4012, 3e9b]</code></td><td><code>(2.035156, 1.652344)</code></td><td><code>[4012, 3e9c]</code></td><td><code>(0.0000%, 0.0591%)</code></td></tr>
+<tr><td><strong>1</strong></td><td><code>(20.296875, 19.859375)</code></td><td><code>[4d13, 4cf7]</code></td><td><code>(20.296875, 19.859375)</code></td><td><code>[4d13, 4cf7]</code></td><td><code>(0.0000%, 0.0000%)</code></td></tr>
+<tr><td><strong>2</strong></td><td><code>(1.796875, 20.015625)</code></td><td><code>[3f30, 4d01]</code></td><td><code>(1.796875, 20.015625)</code></td><td><code>[3f30, 4d01]</code></td><td><code>(0.0000%, 0.0000%)</code></td></tr>
+</table>
+<h3>6.3 Edge-Case Verification (<code>tb_edge_cases</code>)</h3>
+<ol><li><strong>Empty Cluster (8 pts, K=3):</strong> Cluster 2 initialized at <code>(50.0, 50.0)</code> [<code>5240, 5240</code>] receives 0 points in updates and preserves <code>(50.0, 50.0)</code> across all 5 iterations.</li><li><strong>Identical Points (8 pts all at `(5.0, 5.0)`):</strong> All distances evaluate to <code>0</code>; lowest-index tie-break assigns all 8 points to cluster 0; clusters 1 &amp; 2 preserve <code>(5.0, 5.0)</code>.</li><li><strong>Large Values Near 65504:</strong> Points in <code>[60000, 65504]</code> complete in 50 cycles without hang or <code>X</code>/<code>Inf</code>/<code>NaN</code>; final centroids are <code>(64192, 65312)</code>, <code>(60000, 60000)</code>, <code>(65504, 60000)</code>.</li></ol>
+<h3>6.4 GTKWave Waveform Guide (for Demo Screenshots)</h3>
+<p>Open <code>tb_kmeans_top.vcd</code> in GTKWave and add these top-level signals from <code>tb_kmeans_top</code>:</p>
+<ul><li><code>clk</code>, <code>rst</code>, <code>start</code>, <code>done</code></li><li><code>state[2:0]</code> (<code>0=LOAD</code>, <code>1=ASSIGN</code>, <code>2=UPDATE</code>, <code>3=CHECK</code>, <code>4=DONE</code>)</li><li><code>point_index[4:0]</code> (<code>0..31</code>)</li><li><code>d0[15:0]</code>, <code>d1[15:0]</code>, <code>d2[15:0]</code> (shows all 3 distances changing simultaneously on every <code>point_index</code>)</li><li><code>label[1:0]</code> (winning cluster index)</li><li><code>centroids_out[95:0]</code> (visible transition at every <code>UPDATE</code> cycle, e.g., Cycle 35)</li></ul>
+<hr>
+<h2>7. Limitations &amp; Future Work</h2>
+<h3>Current Limitations</h3>
+<ol><li><strong>2D verified only:</strong> <code>DIM</code> is parameterized in RTL, but testbenches and <code>.mem</code> loaders focus on <code>DIM=2</code>.</li><li><strong>Fixed iteration count:</strong> Always executes <code>ITERATIONS=5</code> passes without early convergence stopping.</li><li><strong>No subnormals, NaN, or Inf:</strong> Subnormals flush to zero and overflows saturate to ±65504 (<code>0x7BFF</code>).</li><li><strong>Reciprocal LUT size dependency:</strong> <code>accum_update</code> uses <code>recip_lut[1:NUM_POINTS]</code> initialized at elaboration instead of a general FP16 divider.</li><li><strong>1-ULP difference on Cluster 0 Y (`3e9b` vs `3e9c`):</strong> Due to exact Q39.24 accumulation in hardware vs sequential FP16 rounding in the Python reference.</li><li><strong>Pure-Python `struct` golden model:</strong> Emulates <code>numpy.float16</code> because <code>numpy</code> was blocked in the host environment.</li><li><strong>Distance saturation near `65504`:</strong> Differences larger than ~255 square to &gt; 65504 and saturate to <code>0x7BFF</code>, which can cause tie-breaks to favor lower cluster indices.</li><li><strong>Simulation only:</strong> Not yet synthesized/implemented on an FPGA.</li></ol>
+<h3>Future Work</h3>
+<ul><li>Add convergence detection (stop early when <code>new_centroids == old_centroids</code> or no labels change).</li><li>Replace <code>recip_lut</code> with a pipelined restoring/Newton-Raphson divider to support arbitrary dataset sizes without LUT scaling.</li><li>Pipeline <code>dist_parallel</code> and <code>fp16_mul</code>/<code>fp16_addsub</code> for higher clock frequency on FPGA synthesis (e.g. Xilinx Artix-7 via Vivado).</li></ul>
+</body></html>

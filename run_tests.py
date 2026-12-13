@@ -10,6 +10,7 @@ Usage:
 This replaces `make test` for Windows environments without make.
 """
 
+import shutil
 import subprocess
 import sys
 import os
@@ -63,8 +64,13 @@ def run_test(name):
     all_files = rtl_files + [tb_file]
     for f in all_files:
         if not os.path.isfile(f):
-            print(f"  SKIP {name}: missing {f}")
-            return None  # skip, not fail
+            print(f"  FAIL {name}: missing {f}")
+            return False
+
+    for tool in ("iverilog", "vvp"):
+        if not shutil.which(tool):
+            print(f"  FAIL: {tool} missing from PATH. Install Icarus Verilog.")
+            return False
 
     # Compile with iverilog
     cmd_compile = ["iverilog", "-o", out_file, "-I", RTL_DIR, "-I", DATA_DIR] + all_files
@@ -83,14 +89,11 @@ def run_test(name):
     if result.stderr:
         print(result.stderr)
 
-    # Check for PASS
-    if "PASS" in result.stdout and "FAIL" not in result.stdout:
-        return True
-    elif "FAIL" in result.stdout:
+    # Require the final standalone verdict, even if an earlier scenario passed.
+    output = result.stdout + "\n" + result.stderr
+    if result.returncode or "FAIL" in output or "ERROR:" in output:
         return False
-    else:
-        print(f"  WARNING: No PASS/FAIL found in output for {name}")
-        return False
+    return "PASS" in result.stdout.splitlines()
 
 
 def main():
@@ -114,9 +117,7 @@ def main():
     print(f"{'='*60}")
     all_pass = True
     for name, result in results.items():
-        if result is None:
-            status = "SKIPPED"
-        elif result:
+        if result:
             status = "PASS"
         else:
             status = "FAIL"

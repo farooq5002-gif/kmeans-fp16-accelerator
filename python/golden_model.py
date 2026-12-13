@@ -134,7 +134,7 @@ def squared_euclidean_distance(point, centroid):
     return acc
 
 
-def kmeans(points, K=3, iterations=5, early_stop=False, verbose=False):
+def kmeans(points, K=3, iterations=5, early_stop=False, verbose=False, return_sse=False):
     """
     Run K-Means clustering matching RTL hardware exactly.
 
@@ -144,11 +144,11 @@ def kmeans(points, K=3, iterations=5, early_stop=False, verbose=False):
         iterations: maximum number of iterations.
         early_stop: if True, stop when updated centroids == previous centroids.
         verbose:    print per-iteration progress if True.
+        return_sse: if True, also return (sse_final, sse_history) in Q39.24.
 
     Returns:
-        labels:          list of int (cluster index per point).
-        centroids:       list of D-tuples (FP16 floats).
-        iterations_used: number of iterations executed (1..iterations).
+        When return_sse=False: (labels, centroids, iterations_used)
+        When return_sse=True:  (labels, centroids, iterations_used, sse_final, sse_history)
     """
     N = len(points)
     DIM = len(points[0])
@@ -158,6 +158,7 @@ def kmeans(points, K=3, iterations=5, early_stop=False, verbose=False):
     centroids = [tuple(fp16(points[i][d]) for d in range(DIM)) for i in range(K)]
     labels = [0] * N
     iterations_used = 0
+    sse_history = []
 
     for it in range(iterations):
         iterations_used = it + 1
@@ -165,6 +166,7 @@ def kmeans(points, K=3, iterations=5, early_stop=False, verbose=False):
         # ── ASSIGN + Q39.24 ACCUMULATE ──
         sums = [[0] * DIM for _ in range(K)]
         counts = [0] * K
+        sse_iter = 0
 
         for i in range(N):
             pt = tuple(fp16(points[i][d]) for d in range(DIM))
@@ -177,8 +179,11 @@ def kmeans(points, K=3, iterations=5, early_stop=False, verbose=False):
                     best_k = k
             labels[i] = best_k
             counts[best_k] += 1
+            sse_iter += fp16_to_q24(best_d)
             for d in range(DIM):
                 sums[best_k][d] += fp16_to_q24(pt[d])
+
+        sse_history.append(sse_iter)
 
         # ── UPDATE (Q39.24 * recip_lut[count] >> 24 -> FP16) ──
         new_centroids = []
@@ -197,13 +202,16 @@ def kmeans(points, K=3, iterations=5, early_stop=False, verbose=False):
         centroids = new_centroids
 
         if verbose:
-            print(f"  Iteration {it}: labels = {labels}")
+            print(f"  Iteration {it}: labels = {labels}, sse_q24 = {sse_iter}")
             for k in range(K):
                 print(f"    Centroid {k}: {centroids[k]}")
 
         if early_stop and converged:
             break
 
+    if return_sse:
+        sse_final = sse_history[-1] if sse_history else 0
+        return labels, centroids, iterations_used, sse_final, sse_history
     return labels, centroids, iterations_used
 
 

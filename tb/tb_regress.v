@@ -3,13 +3,13 @@
  *
  * What it does:
  *   Instantiates `kmeans_top` with arbitrary NUM_POINTS, K, DIM, ITERATIONS,
- *   and EARLY_STOP, using memory files specified by parameters.
+ *   EARLY_STOP, and SSE_EN, using memory files specified by parameters.
  *   Verifies:
  *     1. All NUM_POINTS labels match EXP_LABELS_FILE exactly.
  *     2. All K * DIM final centroid coordinates match EXP_CENTROIDS_FILE within 1%.
- *   Prints machine-readable metrics (CYCLES=..., ITERS=...) and PASS or FAIL.
- *   When DUMP_VCD=1, dumps a VCD with clear top-level signals:
- *     state, point_index, d0, d1, d2, label, centroids_out, done, iterations_used
+ *     3. When SSE_EN=1, final `sse` output matches EXP_SSE_FILE bit-exactly.
+ *   Prints machine-readable metrics (CYCLES=..., ITERS=..., and SSE_ERR=...
+ *   when SSE_EN=1) and PASS or FAIL.
  */
 
 `timescale 1ns / 1ps
@@ -21,10 +21,12 @@ module tb_regress;
     parameter DIM                = 2;
     parameter ITERATIONS         = 5;
     parameter EARLY_STOP         = 0;
+    parameter SSE_EN             = 0;
     parameter POINTS_FILE        = "data/regress/points.mem";
     parameter CENTROIDS_FILE     = "data/regress/init_centroids.mem";
     parameter EXP_LABELS_FILE    = "data/regress/expected_labels.mem";
     parameter EXP_CENTROIDS_FILE = "data/regress/expected_centroids.mem";
+    parameter EXP_SSE_FILE       = "data/regress/expected_sse.mem";
     parameter DUMP_VCD           = 0;
     parameter VCD_FILE           = "tb_regress.vcd";
 
@@ -46,6 +48,7 @@ module tb_regress;
     wire [NUM_POINTS*LABEL_W-1:0]    labels_out;
     wire [K*DIM*16-1:0]              centroids_out;
     wire [ITER_CNT_W-1:0]            iterations_used;
+    wire signed [63:0]               sse;
 
     // ── DUT ──────────────────────────────────────────────────
     kmeans_top #(
@@ -54,6 +57,7 @@ module tb_regress;
         .DIM            (DIM),
         .ITERATIONS     (ITERATIONS),
         .EARLY_STOP     (EARLY_STOP),
+        .SSE_EN         (SSE_EN),
         .POINTS_FILE    (POINTS_FILE),
         .CENTROIDS_FILE (CENTROIDS_FILE)
     ) dut (
@@ -69,13 +73,15 @@ module tb_regress;
         .label           (label),
         .labels_out      (labels_out),
         .centroids_out   (centroids_out),
-        .iterations_used (iterations_used)
+        .iterations_used (iterations_used),
+        .sse             (sse)
     );
 
     reg [LABEL_W-1:0] expected_labels    [0:NUM_POINTS-1];
     reg [15:0]        expected_centroids [0:K*DIM-1];
+    reg signed [63:0] expected_sse_mem   [0:0];
 
-    integer i, k_i, d_i, label_errors, cent_errors, cycles;
+    integer i, k_i, d_i, label_errors, cent_errors, sse_errors, cycles;
     reg [LABEL_W-1:0] got_lbl;
     reg [15:0]        hw_val, exp_val;
     real              r_hw, r_exp, pct_err, max_pct_err;
@@ -124,6 +130,9 @@ module tb_regress;
 
         $readmemh(EXP_LABELS_FILE, expected_labels);
         $readmemh(EXP_CENTROIDS_FILE, expected_centroids);
+        if (SSE_EN) begin
+            $readmemh(EXP_SSE_FILE, expected_sse_mem);
+        end
 
         rst   = 1'b1;
         start = 1'b0;
@@ -182,11 +191,22 @@ module tb_regress;
             end
         end
 
-        $display("METRICS: N=%0d K=%0d DIM=%0d ITER=%0d ES=%0d CYCLES=%0d ITERS=%0d LABEL_ERR=%0d CENT_ERR=%0d MAX_ERR_PCT=%0.4f",
-                 NUM_POINTS, K, DIM, ITERATIONS, EARLY_STOP, cycles, iterations_used,
-                 label_errors, cent_errors, max_pct_err);
+        sse_errors = 0;
+        if (SSE_EN) begin
+            if (sse !== expected_sse_mem[0]) begin
+                $display("MISMATCH_SSE: hw=%016h golden=%016h", sse, expected_sse_mem[0]);
+                sse_errors = 1;
+            end
+            $display("METRICS: N=%0d K=%0d DIM=%0d ITER=%0d ES=%0d CYCLES=%0d ITERS=%0d LABEL_ERR=%0d CENT_ERR=%0d MAX_ERR_PCT=%0.4f SSE_ERR=%0d SSE_HEX=%016h",
+                     NUM_POINTS, K, DIM, ITERATIONS, EARLY_STOP, cycles, iterations_used,
+                     label_errors, cent_errors, max_pct_err, sse_errors, sse);
+        end else begin
+            $display("METRICS: N=%0d K=%0d DIM=%0d ITER=%0d ES=%0d CYCLES=%0d ITERS=%0d LABEL_ERR=%0d CENT_ERR=%0d MAX_ERR_PCT=%0.4f",
+                     NUM_POINTS, K, DIM, ITERATIONS, EARLY_STOP, cycles, iterations_used,
+                     label_errors, cent_errors, max_pct_err);
+        end
 
-        if (label_errors == 0 && cent_errors == 0)
+        if (label_errors == 0 && cent_errors == 0 && sse_errors == 0)
             $display("PASS");
         else
             $display("FAIL");

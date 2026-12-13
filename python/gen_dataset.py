@@ -153,8 +153,8 @@ def write_dataset(
     points = generate_clustered_points(
         num_points=num_points, k=k, dim=dim, seed=seed, mode=mode
     )
-    labels, centroids, iters_used = kmeans(
-        points, K=k, iterations=iterations, early_stop=early_stop, verbose=False
+    labels, centroids, iters_used, sse_final, sse_history = kmeans(
+        points, K=k, iterations=iterations, early_stop=early_stop, verbose=False, return_sse=True
     )
 
     with open(os.path.join(out_dir, "points.mem"), "w") as f:
@@ -173,6 +173,9 @@ def write_dataset(
         for c in centroids:
             f.write(" ".join(fp16_hex(v) for v in c) + "\n")
 
+    with open(os.path.join(out_dir, "expected_sse.mem"), "w") as f:
+        f.write(f"{sse_final & 0xFFFFFFFFFFFFFFFF:016x}\n")
+
     return {
         "num_points": num_points,
         "k": k,
@@ -183,6 +186,8 @@ def write_dataset(
         "labels": labels,
         "centroids": centroids,
         "iterations_used": iters_used,
+        "sse": sse_final,
+        "sse_history": sse_history,
     }
 
 

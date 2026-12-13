@@ -17,12 +17,15 @@
  *      a precomputed Q1.24 reciprocal lookup table (`recip_lut[count]`),
  *      then converts the Q39.24 average back to FP16 (round-to-nearest-even).
  *      If `count[k] == 0`, outputs `old_centroids` for cluster `k`.
+ *   4. SSE (when SSE_EN=1): Accumulates the winning squared distance
+ *      `min_dist_in` in Q39.24 into `sse_out` during ASSIGN; resets on clear.
  */
 
 module accum_update #(
     parameter NUM_POINTS = 32,
     parameter K          = 3,
     parameter DIM        = 2,
+    parameter SSE_EN     = 0,
     parameter LABEL_W    = (K > 1) ? $clog2(K) : 1,
     parameter CNT_W      = $clog2(NUM_POINTS + 1)
 )(
@@ -32,13 +35,18 @@ module accum_update #(
     input  wire                     accum_en,       // Enable accumulation for current point
     input  wire [DIM*16-1:0]        point_in,       // Current FP16 point coordinates
     input  wire [LABEL_W-1:0]       label_in,       // Assigned cluster for current point
+    input  wire [15:0]              min_dist_in,    // Winning squared distance for SSE
     input  wire [K*DIM*16-1:0]      old_centroids,  // Previous centroids (kept if empty)
-    output reg  [K*DIM*16-1:0]      new_centroids   // Updated FP16 centroids
+    output reg  [K*DIM*16-1:0]      new_centroids,  // Updated FP16 centroids
+    output wire signed [63:0]       sse_out         // Q39.24 sum of squared errors (0 if SSE_EN=0)
 );
 
-    // ── Per-cluster accumulators (Q39.24 signed fixed-point) ──
+    // ── Per-cluster accumulators & SSE (Q39.24 signed fixed-point) ──
     reg signed [63:0] sum_mem   [0:K*DIM-1];
     reg [CNT_W-1:0]   count_mem [0:K-1];
+    reg signed [63:0] sse_acc;
+
+    assign sse_out = SSE_EN ? sse_acc : 64'sd0;
 
     // ── Reciprocal LUT: recip_lut[c] = round(2^24 / c) in Q1.24 ──
     reg [24:0] recip_lut [1:NUM_POINTS];
@@ -142,12 +150,16 @@ module accum_update #(
             for (idx = 0; idx < K; idx = idx + 1) begin
                 count_mem[idx] <= {CNT_W{1'b0}};
             end
+            sse_acc <= 64'sd0;
         end else if (accum_en) begin
             for (d_i = 0; d_i < DIM; d_i = d_i + 1) begin
                 sum_mem[label_in * DIM + d_i] <= sum_mem[label_in * DIM + d_i] +
                                                  fp16_to_q24(point_in[d_i*16 +: 16]);
             end
             count_mem[label_in] <= count_mem[label_in] + 1'b1;
+            if (SSE_EN) begin
+                sse_acc <= sse_acc + fp16_to_q24(min_dist_in);
+            end
         end
     end
 

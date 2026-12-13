@@ -22,6 +22,9 @@
  *   maximum ITERATIONS limit is reached), finishes in DONE and reports
  *   `iterations_used`. When EARLY_STOP=0 (default), always runs all
  *   ITERATIONS passes.
+ *   When SSE_EN=1, `accum_update` also sums each point's winning squared
+ *   distance in Q39.24 fixed-point during ASSIGN and outputs the final pass's
+ *   total on `sse`. When SSE_EN=0 (default), `sse` is tied to 0.
  */
 
 module kmeans_top #(
@@ -30,6 +33,7 @@ module kmeans_top #(
     parameter DIM            = 2,
     parameter ITERATIONS     = 5,
     parameter EARLY_STOP     = 0,
+    parameter SSE_EN         = 0,
     parameter POINTS_FILE    = "data/points.mem",
     parameter CENTROIDS_FILE = "data/init_centroids.mem",
     parameter LABEL_W        = (K > 1) ? $clog2(K) : 1,
@@ -49,7 +53,8 @@ module kmeans_top #(
     output wire [LABEL_W-1:0]                label,
     output wire [NUM_POINTS*LABEL_W-1:0]     labels_out,
     output wire [K*DIM*16-1:0]               centroids_out,
-    output reg  [ITER_CNT_W-1:0]             iterations_used
+    output reg  [ITER_CNT_W-1:0]             iterations_used,
+    output wire signed [63:0]                sse
 );
 
     // ── FSM State Encoding ───────────────────────────────────
@@ -80,6 +85,7 @@ module kmeans_top #(
     wire [15:0]         min_dist;
     wire                accum_clear;
     wire                accum_en;
+    wire                will_finish;
 
     reg  [ITER_W-1:0]   iter_count;
     reg                 centroids_unchanged;
@@ -130,13 +136,17 @@ module kmeans_top #(
     );
 
     // ── Per-Cluster Accumulator & Centroid Update ────────────
-    assign accum_clear = (state == LOAD) || (state == CHECK);
+    // Clear accumulators in LOAD, and in CHECK only when looping back to ASSIGN
+    // (preserve final pass SSE when CHECK transitions to DONE).
+    assign will_finish = (EARLY_STOP && centroids_unchanged) || (iter_count == ITERATIONS - 1);
+    assign accum_clear = (state == LOAD) || ((state == CHECK) && !will_finish);
     assign accum_en    = (state == ASSIGN);
 
     accum_update #(
         .NUM_POINTS (NUM_POINTS),
         .K          (K),
         .DIM        (DIM),
+        .SSE_EN     (SSE_EN),
         .LABEL_W    (LABEL_W)
     ) u_accum_update (
         .clk           (clk),
@@ -145,8 +155,10 @@ module kmeans_top #(
         .accum_en      (accum_en),
         .point_in      (current_point),
         .label_in      (label),
+        .min_dist_in   (min_dist),
         .old_centroids (centroid),
-        .new_centroids (updated_centroids)
+        .new_centroids (updated_centroids),
+        .sse_out       (sse)
     );
 
     // ── Control FSM ──────────────────────────────────────────
@@ -202,7 +214,7 @@ module kmeans_top #(
 
                 CHECK: begin
                     // Stop if converged (when EARLY_STOP=1) or max iterations reached
-                    if ((EARLY_STOP && centroids_unchanged) || (iter_count == ITERATIONS - 1)) begin
+                    if (will_finish) begin
                         iterations_used <= iter_count + 1'b1;
                         done            <= 1'b1;
                         state           <= DONE;

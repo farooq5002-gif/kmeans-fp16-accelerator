@@ -15,7 +15,7 @@ python verify_baseline.py
 python run_tests.py
 ```
 
-The first command regenerates all 13 memory files in a temporary directory and checks them against [data/](data/). It then models the fixed-point update with the reference labels held constant. This isolates rounding effects. The second command compiles and simulates the RTL and returns a nonzero exit code on failure.
+The first command regenerates the 13 baseline memory files in a temporary directory and checks them against [data/](data/). It then models the fixed-point update with the reference labels held constant. This isolates rounding effects. The second command compiles and simulates the RTL and returns a nonzero exit code on failure.
 
 To inspect the full run, execute `python run_tests.py tb_kmeans_top` and open `tb_kmeans_top.vcd` in GTKWave. Follow `state`, `point_index`, `d0`, `d1`, `d2`, `label`, `centroids_out` and `done`.
 
@@ -48,7 +48,7 @@ The [controller](rtl/kmeans_top.v) waits in LOAD for a start pulse. ASSIGN consu
 
 ## Where the one-step difference comes from
 
-The [Python reference](python/golden_model.py) rounds every operation to binary16. The [RTL update](rtl/accum_update.v) accumulates each coordinate in signed Q39.24, multiplies the sum by a lookup-table reciprocal with 24 fractional bits, shifts the product and rounds the result to FP16. Both paths use the same point order.
+The [paper reference in `baseline_fp16`](python/gen_vectors.py) rounds every operation to binary16. The [RTL update](rtl/accum_update.v) accumulates each coordinate in signed Q39.24, multiplies the sum by a lookup-table reciprocal with 24 fractional bits, shifts the product and rounds the result to FP16. Both paths use the same point order.
 
 | Cluster | Members | Reported RTL (x, y) | Python reference (x, y) | Largest relative error |
 | --- | ---: | --- | --- | ---: |
@@ -68,6 +68,21 @@ Cluster 0's y-coordinate is `0x3e9b` in the reported RTL run and `0x3e9c` in the
 | [Edge cases](tb/tb_edge_cases.v) | Three 8-point runs of 50 cycles each. Check empty-cluster retention, identical-point ties and finite outputs near the FP16 limit. |
 
 **Correction to the original empty-cluster test.** The earlier input included (50, 50) as both a point and the third seed. That cluster could retain its centroid with one member. The [revised fixture](python/gen_edge_cases.py) keeps (50, 50) only as a seed. The test now checks that the cluster count is zero at every UPDATE and that the final centroid is unchanged. Use the revised run when citing this case.
+
+## Experiments beyond the paper baseline
+
+The scaling experiments use a different [Python model](python/golden_model.py). It reproduces the fixed-point sum and reciprocal used in hardware. Use it for hardware agreement tests. Keep the independent FP16 reference above for studying rounding differences. Regenerating the original files with `python python/gen_vectors.py` preserves that distinction.
+
+With the same tools installed, run [regress.py](regress.py) from the repository root.
+
+| Command | Experiment |
+| --- | --- |
+| `python regress.py` | Five point-count, dimension and cluster configurations across three seeds |
+| `python regress.py --hard` | Overlapping groups, mixed signs, outliers and a larger separated case, with early stopping on and off |
+| `python regress.py --sse` | Compare the sum of winning squared distances with the fixed-point reference |
+| `python regress.py --sse-monotonic` | Check the error trajectory across one to five passes |
+
+The default baseline disables both `EARLY_STOP` and `SSE_EN`. When enabled, early stopping compares successive centroid encodings. The optional sum of squared errors (SSE) uses distances from the assignment pass before the update. Report those experiments separately from the fixed five-pass result.
 
 ## Interpreting the results
 

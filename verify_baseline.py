@@ -24,7 +24,10 @@ def check_vectors():
             subprocess.run([sys.executable, str(scripts / script)], cwd=root,
                            check=True, stdout=subprocess.DEVNULL)
         generated = root / "data"
-        names = {f.name for folder in (generated, DATA) for f in folder.glob("*.mem")}
+        # Other regression suites maintain their own memories in data/.
+        names = {f.name for f in generated.glob("*.mem")}
+        if len(names) != 13:
+            raise SystemExit(f"FAIL: expected 13 baseline memories, generated {len(names)}")
         for name in sorted(names):
             if (DATA / name).read_text() != (generated / name).read_text():
                 raise SystemExit(f"FAIL: {name} differs from regenerated data")
@@ -50,8 +53,10 @@ def audit_means():
     points = rows("points.mem")
     labels = [int(word, 16) for word in (DATA / "expected_labels.mem").read_text().split()]
     reference = rows("expected_centroids.mem")
-    if len(points) != len(labels) or any(k >= len(reference) for k in labels):
+    if len(points) != len(labels) or any(not 0 <= k < len(reference) for k in labels):
         raise SystemExit("FAIL: inconsistent point and label memories")
+    if not reference or any(len(row) != 2 for row in points + reference):
+        raise SystemExit("FAIL: the paper baseline requires 2D points and centroids")
     print("Fixed golden labels, modeled Q39.24 update (no RTL simulation)")
     for k, center in enumerate(reference):
         group = [p for p, label in zip(points, labels) if label == k]

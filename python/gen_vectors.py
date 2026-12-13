@@ -228,7 +228,7 @@ def write_mem_files():
 
     # 2. Run golden model
     from golden_model import kmeans
-    labels, centroids = kmeans(points, K=3, iterations=5)
+    labels, centroids, _ = kmeans(points, K=3, iterations=5)
 
     # 3. Write points.mem  (one line per point: x_hex y_hex)
     with open(os.path.join(data_dir, 'points.mem'), 'w') as f:

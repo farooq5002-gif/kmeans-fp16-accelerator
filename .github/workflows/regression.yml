@@ -1,0 +1,23 @@
+name: FP16 regression
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  simulate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify reference memories and centroid arithmetic
+        run: python3 verify_baseline.py
+      - name: Install Icarus Verilog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+          iverilog -V
+      - name: Run the Verilog testbench suite
+        run: python3 run_tests.py

@@ -136,7 +136,20 @@ module tb_edge_cases;
     endfunction
 
     // ── Run all three scenarios ──────────────────────────────
-    integer cyc, errors, i;
+    // Drive and sample on falling edges, after the DUT's rising-edge updates.
+    localparam EXPECTED_CYCLES = ITER * (NP + 2);
+    integer cyc, errors, i, empty_checks;
+
+    // UPDATE observes the completed assignments before CHECK clears the counts.
+    always @(negedge clk) begin
+        if (!rst1 && state1 == dut_empty.UPDATE) begin
+            empty_checks = empty_checks + 1;
+            if (dut_empty.u_accum_update.count_mem[2] !== 0) begin
+                $display("FAIL: cluster 2 has members in pass %0d", empty_checks);
+                total_errors = total_errors + 1;
+            end
+        end
+    end
     reg [15:0] cx, cy;
 
     initial begin
@@ -144,6 +157,7 @@ module tb_edge_cases;
         $dumpvars(0, tb_edge_cases);
 
         total_errors = 0;
+        empty_checks = 0;
 
         // ──────────────────────────────────────────────────────
         //  Scenario 1: Empty Cluster
@@ -153,20 +167,25 @@ module tb_edge_cases;
         // also reset others to hold them quiet
         rst2 = 1; start2 = 0;
         rst3 = 1; start3 = 0;
-        @(posedge clk); @(posedge clk);
+        @(negedge clk); @(negedge clk);
         rst1 = 0;
-        @(posedge clk); start1 = 1;
-        @(posedge clk); start1 = 0;
+        @(negedge clk); start1 = 1;
+        @(negedge clk); start1 = 0;
 
         cyc = 0;
-        while (!done1 && cyc < 2000) begin @(posedge clk); cyc = cyc + 1; end
+        while (!done1 && cyc < 2000) begin @(negedge clk); cyc = cyc + 1; end
 
         errors = 0;
-        if (!done1) begin
-            $display("FAIL: Scenario 1 hung after %0d cycles", cyc);
+        if (done1 !== 1'b1 || cyc != EXPECTED_CYCLES) begin
+            $display("FAIL: scenario 1 done=%b after %0d cycles, expected %0d", done1, cyc, EXPECTED_CYCLES);
             errors = errors + 1;
         end else begin
             $display("  Completed in %0d cycles (no hang)", cyc);
+        end
+
+        if (empty_checks != ITER) begin
+            $display("FAIL: expected %0d empty-cluster checks, saw %0d", ITER, empty_checks);
+            errors = errors + 1;
         end
 
         // Check all 3 centroids are valid FP16
@@ -205,15 +224,15 @@ module tb_edge_cases;
         // ──────────────────────────────────────────────────────
         $display("\n=== Scenario 2: Identical Points (all 5.0, 5.0) ===");
         rst2 = 0;
-        @(posedge clk); start2 = 1;
-        @(posedge clk); start2 = 0;
+        @(negedge clk); start2 = 1;
+        @(negedge clk); start2 = 0;
 
         cyc = 0;
-        while (!done2 && cyc < 2000) begin @(posedge clk); cyc = cyc + 1; end
+        while (!done2 && cyc < 2000) begin @(negedge clk); cyc = cyc + 1; end
 
         errors = 0;
-        if (!done2) begin
-            $display("FAIL: Scenario 2 hung after %0d cycles", cyc);
+        if (done2 !== 1'b1 || cyc != EXPECTED_CYCLES) begin
+            $display("FAIL: scenario 2 done=%b after %0d cycles, expected %0d", done2, cyc, EXPECTED_CYCLES);
             errors = errors + 1;
         end else begin
             $display("  Completed in %0d cycles (no hang)", cyc);
@@ -233,14 +252,17 @@ module tb_edge_cases;
 
         // All points should have label 0 (tie-break keeps lowest index)
         for (i = 0; i < NP; i = i + 1) begin
-            $display("  point[%0d]: label=%0d", i, labels2[i*LW +: LW]);
+            if (labels2[i*LW +: LW] !== 0) begin
+                $display("FAIL: point %0d did not select cluster 0 on a tie", i);
+                errors = errors + 1;
+            end
         end
 
-        // Cluster 0 centroid should be (5, 5), clusters 1 & 2 should keep (5, 5) as empty
-        cx = cents2[0*16 +: 16];
-        cy = cents2[1*16 +: 16];
-        if (cx !== 16'h4500 || cy !== 16'h4500) begin
-            $display("  NOTE: Cluster 0 centroid is (%h, %h), expected (4500, 4500)", cx, cy);
+        for (i = 0; i < K*DIM; i = i + 1) begin
+            if (cents2[i*16 +: 16] !== 16'h4500) begin
+                $display("FAIL: identical-point coordinate %0d changed", i);
+                errors = errors + 1;
+            end
         end
 
         if (errors == 0) $display("  Scenario 2: PASS");
@@ -252,15 +274,15 @@ module tb_edge_cases;
         // ──────────────────────────────────────────────────────
         $display("\n=== Scenario 3: Large Values Near 65504 ===");
         rst3 = 0;
-        @(posedge clk); start3 = 1;
-        @(posedge clk); start3 = 0;
+        @(negedge clk); start3 = 1;
+        @(negedge clk); start3 = 0;
 
         cyc = 0;
-        while (!done3 && cyc < 2000) begin @(posedge clk); cyc = cyc + 1; end
+        while (!done3 && cyc < 2000) begin @(negedge clk); cyc = cyc + 1; end
 
         errors = 0;
-        if (!done3) begin
-            $display("FAIL: Scenario 3 hung after %0d cycles", cyc);
+        if (done3 !== 1'b1 || cyc != EXPECTED_CYCLES) begin
+            $display("FAIL: scenario 3 done=%b after %0d cycles, expected %0d", done3, cyc, EXPECTED_CYCLES);
             errors = errors + 1;
         end else begin
             $display("  Completed in %0d cycles (no hang)", cyc);

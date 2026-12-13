@@ -213,6 +213,29 @@ def gen_cmp_vectors():
     return vectors
 
 
+def baseline_fp16(points, k, iterations):
+    """Independent paper baseline. Round every operation, including summation."""
+    centers = points[:k]
+
+    def distance(point, center):
+        dx, dy = (fp16_sub(a, b) for a, b in zip(point, center))
+        return fp16_add(fp16_mul(dx, dx), fp16_mul(dy, dy))
+
+    for _ in range(iterations):
+        labels = [min(range(k), key=lambda j: distance(p, centers[j])) for p in points]
+        for j in range(k):
+            sx = sy = 0.0
+            count = 0
+            for (x, y), label in zip(points, labels):
+                if label == j:
+                    sx = fp16_add(sx, x)
+                    sy = fp16_add(sy, y)
+                    count += 1
+            if count:
+                centers[j] = (fp16(sx / count), fp16(sy / count))
+    return labels, centers
+
+
 # ── Write .mem files ──────────────────────────────────────────────────
 
 def write_mem_files():
@@ -226,7 +249,7 @@ def write_mem_files():
     for i, (x, y) in enumerate(points):
         print(f"  Point {i:2d}: ({x:10.4f}, {y:10.4f})  hex=({fp16_hex(x)}, {fp16_hex(y)})")
 
-    # 2. Run golden model
+    # 2. Run the accelerator model for comparison with the paper baseline.
     from golden_model import kmeans
     labels, centroids, _ = kmeans(points, K=3, iterations=5)
 
@@ -243,7 +266,13 @@ def write_mem_files():
             f.write(f"{fp16_hex(x)} {fp16_hex(y)}\n")
     print(f"Wrote init_centroids.mem")
 
-    # 5. Write expected_labels.mem (one label per line, in hex)
+    # 5. Keep the paper's pure FP16 reference independent of the RTL model.
+    # In particular, a Q39.24 update must never overwrite the reference means.
+    ref_labels, ref_centroids = baseline_fp16(points, k=3, iterations=5)
+    if labels != ref_labels:
+        raise ValueError("Model labels differ from the FP16 paper baseline")
+    print(f"Accelerator model centroids: {centroids}")
+    labels, centroids = ref_labels, ref_centroids
     with open(os.path.join(data_dir, 'expected_labels.mem'), 'w') as f:
         for lbl in labels:
             f.write(f"{lbl:01x}\n")

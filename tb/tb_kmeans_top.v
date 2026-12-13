@@ -113,32 +113,41 @@ module tb_kmeans_top;
         $readmemh("data/expected_labels.mem", expected_labels);
         $readmemh("data/expected_centroids.mem", expected_centroids);
 
-        // Reset sequence
+        // Drive and sample between rising edges to avoid a race with the DUT.
         rst   = 1'b1;
         start = 1'b0;
-        @(posedge clk);
-        @(posedge clk);
+        @(negedge clk);
+        @(negedge clk);
         rst = 1'b0;
 
         // Start accelerator
-        @(posedge clk);
+        @(negedge clk);
         start = 1'b1;
-        @(posedge clk);
+        @(negedge clk);
         start = 1'b0;
 
         // Wait for done with timeout guard
         cycles = 0;
         while (!done && cycles < 5000) begin
-            @(posedge clk);
+            @(negedge clk);
             cycles = cycles + 1;
         end
 
-        if (!done) begin
+        if (done !== 1'b1) begin
             $display("FAIL: Timed out waiting for done after %0d cycles!", cycles);
             $finish;
         end
 
         $display("=== K-Means Top Simulation Completed in %0d cycles ===", cycles);
+
+        if (cycles != ITERATIONS * (NUM_POINTS + 2)) begin
+            $display("FAIL: unexpected number of assignment/update/check cycles");
+            $finish;
+        end
+        if ((^centroids_out === 1'bx) || (^labels_out === 1'bx)) begin
+            $display("FAIL: unknown bits in final output");
+            $finish;
+        end
 
         // 1. Verify all NUM_POINTS labels against expected_labels.mem
         errors = 0;

@@ -30,14 +30,12 @@ def fp16_hex(x):
 data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
 
 # ── Scenario 1: Empty Cluster ─────────────────────────────────
-# 8 points, K=3.  First 3 are seeds.
-# Seed 0 = (1,1), Seed 1 = (10,10), Seed 2 = (50,50)
-# Remaining 5 points are near cluster 0 or cluster 1.
-# No point is anywhere near (50,50) so cluster 2 is always empty.
+# Keep the third seed out of the input so its count really stays zero.
+empty_seeds = [(1.0, 1.0), (10.0, 10.0), (50.0, 50.0)]
 empty_pts = [
     (1.0,  1.0),    # 0 – seed for cluster 0
     (10.0, 10.0),   # 1 – seed for cluster 1
-    (50.0, 50.0),   # 2 – seed for cluster 2 (will stay empty)
+    (1.5,  2.0),    # 2 - cluster 0
     (1.5,  1.5),    # 3 – cluster 0
     (2.0,  1.0),    # 4 – cluster 0
     (1.0,  2.0),    # 5 – cluster 0
@@ -51,14 +49,14 @@ with open(os.path.join(data_dir, 'edge_empty_points.mem'), 'w') as f:
         f.write(f"{fp16_hex(x)} {fp16_hex(y)}\n")
 
 with open(os.path.join(data_dir, 'edge_empty_centroids.mem'), 'w') as f:
-    for i in range(3):
-        f.write(f"{fp16_hex(empty_pts[i][0])} {fp16_hex(empty_pts[i][1])}\n")
+    for x, y in empty_seeds:
+        f.write(f"{fp16_hex(x)} {fp16_hex(y)}\n")
 
 print("Empty cluster scenario:")
 for i, (x, y) in enumerate(empty_pts):
     print(f"  pt[{i}] = ({x}, {y})  [{fp16_hex(x)}, {fp16_hex(y)}]")
-print(f"  Cluster 2 centroid must stay at ({empty_pts[2][0]}, {empty_pts[2][1]})")
-print(f"  Cluster 2 centroid hex: [{fp16_hex(empty_pts[2][0])}, {fp16_hex(empty_pts[2][1])}]")
+print(f"  Cluster 2 centroid must stay at ({empty_seeds[2][0]}, {empty_seeds[2][1]})")
+print(f"  Cluster 2 centroid hex: [{fp16_hex(empty_seeds[2][0])}, {fp16_hex(empty_seeds[2][1])}]")
 
 # ── Scenario 2: Identical Points ──────────────────────────────
 ident_pts = [(5.0, 5.0)] * 8

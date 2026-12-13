@@ -15,7 +15,13 @@
  *       `accum_update`.
  *
  *   In UPDATE, latches the new centroids computed by `accum_update`
- *   (sum / count per cluster; empty clusters keep their old centroid).
+ *   (sum / count per cluster; empty clusters keep their old centroid) and
+ *   checks if centroids changed compared to the previous iteration.
+ *
+ *   In CHECK, if EARLY_STOP=1 and centroids did not change (or if the
+ *   maximum ITERATIONS limit is reached), finishes in DONE and reports
+ *   `iterations_used`. When EARLY_STOP=0 (default), always runs all
+ *   ITERATIONS passes.
  */
 
 module kmeans_top #(
@@ -23,11 +29,13 @@ module kmeans_top #(
     parameter K              = 3,
     parameter DIM            = 2,
     parameter ITERATIONS     = 5,
+    parameter EARLY_STOP     = 0,
     parameter POINTS_FILE    = "data/points.mem",
     parameter CENTROIDS_FILE = "data/init_centroids.mem",
     parameter LABEL_W        = (K > 1) ? $clog2(K) : 1,
     parameter IDX_W          = (NUM_POINTS > 1) ? $clog2(NUM_POINTS) : 1,
-    parameter ITER_W         = (ITERATIONS > 1) ? $clog2(ITERATIONS) : 1
+    parameter ITER_W         = (ITERATIONS > 1) ? $clog2(ITERATIONS) : 1,
+    parameter ITER_CNT_W     = $clog2(ITERATIONS + 1)
 )(
     input  wire                              clk,
     input  wire                              rst,
@@ -40,7 +48,8 @@ module kmeans_top #(
     output wire [15:0]                       d2,
     output wire [LABEL_W-1:0]                label,
     output wire [NUM_POINTS*LABEL_W-1:0]     labels_out,
-    output wire [K*DIM*16-1:0]               centroids_out
+    output wire [K*DIM*16-1:0]               centroids_out,
+    output reg  [ITER_CNT_W-1:0]             iterations_used
 );
 
     // ── FSM State Encoding ───────────────────────────────────
@@ -73,6 +82,7 @@ module kmeans_top #(
     wire                accum_en;
 
     reg  [ITER_W-1:0]   iter_count;
+    reg                 centroids_unchanged;
     integer             idx;
 
     // Pack current point and centroids from memories
@@ -142,10 +152,12 @@ module kmeans_top #(
     // ── Control FSM ──────────────────────────────────────────
     always @(posedge clk) begin
         if (rst) begin
-            state       <= LOAD;
-            done        <= 1'b0;
-            point_index <= {IDX_W{1'b0}};
-            iter_count  <= {ITER_W{1'b0}};
+            state               <= LOAD;
+            done                <= 1'b0;
+            point_index         <= {IDX_W{1'b0}};
+            iter_count          <= {ITER_W{1'b0}};
+            iterations_used     <= {ITER_CNT_W{1'b0}};
+            centroids_unchanged <= 1'b0;
             for (idx = 0; idx < K*DIM; idx = idx + 1) begin
                 centroid_mem[idx] <= init_centroid_mem[idx];
             end
@@ -155,9 +167,11 @@ module kmeans_top #(
         end else begin
             case (state)
                 LOAD: begin
-                    done        <= 1'b0;
-                    point_index <= {IDX_W{1'b0}};
-                    iter_count  <= {ITER_W{1'b0}};
+                    done                <= 1'b0;
+                    point_index         <= {IDX_W{1'b0}};
+                    iter_count          <= {ITER_W{1'b0}};
+                    iterations_used     <= {ITER_CNT_W{1'b0}};
+                    centroids_unchanged <= 1'b0;
                     for (idx = 0; idx < K*DIM; idx = idx + 1) begin
                         centroid_mem[idx] <= init_centroid_mem[idx];
                     end
@@ -178,7 +192,8 @@ module kmeans_top #(
                 end
 
                 UPDATE: begin
-                    // Latch updated centroids from accum_update
+                    // Compare new vs old centroids before latching new centroids
+                    centroids_unchanged <= (updated_centroids == centroid);
                     for (idx = 0; idx < K*DIM; idx = idx + 1) begin
                         centroid_mem[idx] <= updated_centroids[idx*16 +: 16];
                     end
@@ -186,9 +201,11 @@ module kmeans_top #(
                 end
 
                 CHECK: begin
-                    if (iter_count == ITERATIONS - 1) begin
-                        done  <= 1'b1;
-                        state <= DONE;
+                    // Stop if converged (when EARLY_STOP=1) or max iterations reached
+                    if ((EARLY_STOP && centroids_unchanged) || (iter_count == ITERATIONS - 1)) begin
+                        iterations_used <= iter_count + 1'b1;
+                        done            <= 1'b1;
+                        state           <= DONE;
                     end else begin
                         iter_count  <= iter_count + 1'b1;
                         point_index <= {IDX_W{1'b0}};

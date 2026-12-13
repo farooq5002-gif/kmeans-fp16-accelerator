@@ -3,32 +3,36 @@
  *
  * What it does:
  *   Instantiates `kmeans_top` with arbitrary NUM_POINTS, K, DIM, ITERATIONS,
- *   and memory file paths overridden at compile time (`-P tb_regress.NUM_POINTS=...`).
+ *   and EARLY_STOP, using memory files specified by parameters.
  *   Verifies:
  *     1. All NUM_POINTS labels match EXP_LABELS_FILE exactly.
  *     2. All K * DIM final centroid coordinates match EXP_CENTROIDS_FILE within 1%.
- *   Prints machine-readable metrics (CYCLES=...) and PASS or FAIL.
+ *   Prints machine-readable metrics (CYCLES=..., ITERS=...) and PASS or FAIL.
+ *   When DUMP_VCD=1, dumps a VCD with clear top-level signals:
+ *     state, point_index, d0, d1, d2, label, centroids_out, done, iterations_used
  */
 
 `timescale 1ns / 1ps
 
 module tb_regress;
 
-    parameter NUM_POINTS        = 32;
-    parameter K                 = 3;
-    parameter DIM               = 2;
-    parameter ITERATIONS        = 5;
-    parameter POINTS_FILE       = "data/regress/points.mem";
-    parameter CENTROIDS_FILE    = "data/regress/init_centroids.mem";
-    parameter EXP_LABELS_FILE   = "data/regress/expected_labels.mem";
+    parameter NUM_POINTS         = 32;
+    parameter K                  = 3;
+    parameter DIM                = 2;
+    parameter ITERATIONS         = 5;
+    parameter EARLY_STOP         = 0;
+    parameter POINTS_FILE        = "data/regress/points.mem";
+    parameter CENTROIDS_FILE     = "data/regress/init_centroids.mem";
+    parameter EXP_LABELS_FILE    = "data/regress/expected_labels.mem";
     parameter EXP_CENTROIDS_FILE = "data/regress/expected_centroids.mem";
-    parameter DUMP_VCD          = 0;
-    parameter VCD_FILE          = "tb_regress.vcd";
+    parameter DUMP_VCD           = 0;
+    parameter VCD_FILE           = "tb_regress.vcd";
 
-    localparam LABEL_W = (K > 1) ? $clog2(K) : 1;
-    localparam IDX_W   = (NUM_POINTS > 1) ? $clog2(NUM_POINTS) : 1;
+    localparam LABEL_W    = (K > 1) ? $clog2(K) : 1;
+    localparam IDX_W      = (NUM_POINTS > 1) ? $clog2(NUM_POINTS) : 1;
+    localparam ITER_CNT_W = $clog2(ITERATIONS + 1);
 
-    // ── Signals ──────────────────────────────────────────────
+    // ── Signals (exact VCD signal names) ─────────────────────
     reg                              clk;
     reg                              rst;
     reg                              start;
@@ -41,6 +45,7 @@ module tb_regress;
     wire [LABEL_W-1:0]               label;
     wire [NUM_POINTS*LABEL_W-1:0]    labels_out;
     wire [K*DIM*16-1:0]              centroids_out;
+    wire [ITER_CNT_W-1:0]            iterations_used;
 
     // ── DUT ──────────────────────────────────────────────────
     kmeans_top #(
@@ -48,21 +53,23 @@ module tb_regress;
         .K              (K),
         .DIM            (DIM),
         .ITERATIONS     (ITERATIONS),
+        .EARLY_STOP     (EARLY_STOP),
         .POINTS_FILE    (POINTS_FILE),
         .CENTROIDS_FILE (CENTROIDS_FILE)
     ) dut (
-        .clk           (clk),
-        .rst           (rst),
-        .start         (start),
-        .done          (done),
-        .state         (state),
-        .point_index   (point_index),
-        .d0            (d0),
-        .d1            (d1),
-        .d2            (d2),
-        .label         (label),
-        .labels_out    (labels_out),
-        .centroids_out (centroids_out)
+        .clk             (clk),
+        .rst             (rst),
+        .start           (start),
+        .done            (done),
+        .state           (state),
+        .point_index     (point_index),
+        .d0              (d0),
+        .d1              (d1),
+        .d2              (d2),
+        .label           (label),
+        .labels_out      (labels_out),
+        .centroids_out   (centroids_out),
+        .iterations_used (iterations_used)
     );
 
     reg [LABEL_W-1:0] expected_labels    [0:NUM_POINTS-1];
@@ -175,14 +182,16 @@ module tb_regress;
             end
         end
 
-        $display("METRICS: N=%0d K=%0d DIM=%0d ITER=%0d CYCLES=%0d LABEL_ERR=%0d CENT_ERR=%0d MAX_ERR_PCT=%0.4f",
-                 NUM_POINTS, K, DIM, ITERATIONS, cycles, label_errors, cent_errors, max_pct_err);
+        $display("METRICS: N=%0d K=%0d DIM=%0d ITER=%0d ES=%0d CYCLES=%0d ITERS=%0d LABEL_ERR=%0d CENT_ERR=%0d MAX_ERR_PCT=%0.4f",
+                 NUM_POINTS, K, DIM, ITERATIONS, EARLY_STOP, cycles, iterations_used,
+                 label_errors, cent_errors, max_pct_err);
 
         if (label_errors == 0 && cent_errors == 0)
             $display("PASS");
         else
             $display("FAIL");
 
+        #20;
         $finish;
     end
 

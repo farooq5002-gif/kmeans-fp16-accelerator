@@ -80,8 +80,8 @@ def run_one(num_points, k, dim, seed):
     out = sim.stdout
 
     m = re.search(
-        r"METRICS:\s+N=(\d+)\s+K=(\d+)\s+DIM=(\d+)\s+ITER=(\d+)\s+CYCLES=(\d+)\s+"
-        r"LABEL_ERR=(\d+)\s+CENT_ERR=(\d+)\s+MAX_ERR_PCT=([0-9.]+)",
+        r"METRICS:\s+N=(\d+)\s+K=(\d+)\s+DIM=(\d+)\s+ITER=(\d+)\s+ES=(\d+)\s+"
+        r"CYCLES=(\d+)\s+ITERS=(\d+)\s+LABEL_ERR=(\d+)\s+CENT_ERR=(\d+)\s+MAX_ERR_PCT=([0-9.]+)",
         out,
     )
     passed = ("PASS" in out and "FAIL" not in out)
@@ -90,10 +90,11 @@ def run_one(num_points, k, dim, seed):
         return {
             "n": num_points, "k": k, "dim": dim, "seed": seed,
             "status": "PASS" if passed else "FAIL",
-            "cycles": int(m.group(5)),
-            "lbl_err": int(m.group(6)),
-            "cent_err": int(m.group(7)),
-            "max_err": f"{float(m.group(8)):.4f}%",
+            "cycles": int(m.group(6)),
+            "iters": int(m.group(7)),
+            "lbl_err": int(m.group(8)),
+            "cent_err": int(m.group(9)),
+            "max_err": f"{float(m.group(10)):.4f}%",
             "detail": out if not passed else "",
         }
     return {

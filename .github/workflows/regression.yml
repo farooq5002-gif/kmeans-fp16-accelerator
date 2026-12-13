@@ -19,5 +19,5 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y iverilog
           iverilog -V
-      - name: Run all four Verilog testbenches
+      - name: Run the Verilog testbench suite
         run: python3 run_tests.py

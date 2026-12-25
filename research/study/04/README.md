@@ -1,0 +1,7 @@
+# Task 04 • pre-confirmation record
+
+**Locked SHA-256** `8370dae96bfc7b5a02d43e89b9682715b2918db15a279c814b76d93a31e26285` for [manifest.json](manifest.json). The [protocol](protocol.md) fixes tree2, every comparator, the primary cell and the rule for rejection. The original 32-point permutation routine additionally used a scalar LCG state of 42, covered by the blanket scalar exclusion. The PCG64 keys are distinct by construction. This is a check of identifiers, not a theorem about independence.
+
+The 03 development records reproduce 573/388/182/76/0 final errors for the five historical policies. The independent reduction implementation in 02 agrees with the tree2 count. The flush example in 03 violates any general two-step guarantee. Review and implementation were performed within one session, without external review.
+
+Run `python -B study.py dry` (exit 0) for the development schema. The original `python -B seal.py` (exit 0) hashed eight dependencies, checked 4,843 distinct keys and ran an instrumented development-only copy with a sentinel and a deliberately rejected lock. See [preflight](preflight.log). The seal uses exclusive creation. For verification use `python -B -c "from study import guard; guard('8370dae96bfc7b5a02d43e89b9682715b2918db15a279c814b76d93a31e26285')"`. No final outcomes were generated in Task 04. The next command in a clean checkout is `python -B study.py confirm 8370dae96bfc7b5a02d43e89b9682715b2918db15a279c814b76d93a31e26285`.

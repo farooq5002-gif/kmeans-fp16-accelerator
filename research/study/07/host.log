@@ -1,0 +1,3 @@
+Windows-11-10.0.26300-SP0 3.14.11 (tags/v3.14.11:28de0e3, Dec  8 2026, 12:52:58) [MSC v.1944 64 bit (AMD64)] 2.5.0
+DEV02-D13-S0125-K3-R00 shift 1 input bytes 19968 half bytes 4992 median ns 92400.0 p95 ns 125609.99999999999
+DEV02-D64-S0125-K3-R00 shift 0 input bytes 98304 half bytes 24576 median ns 131250.0 p95 ns 343110.0

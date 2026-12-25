@@ -1,0 +1,247 @@
+Run A | Windows | Python 3.14.11 | NumPy 2.5.0 | assertions enabled
+
+ work/full/FP16-KMeans/replication  | python -B experiment.py  | exit 0  | elapsed seconds 15.3897  | seeds 42 pilot, 125 overlap, 0:9
+Pilot 327 878
+completed iris
+completed wine_data
+completed overlap
+
+
+ work/full/FP16-KMeans/replication  | python -B validate.py  | exit 0  | elapsed seconds 12.7719  | seeds 125, 0:9
+test_bounds (__main__.Checks.test_bounds) ... ok
+test_cancellation (__main__.Checks.test_cancellation) ... ok
+test_distance (__main__.Checks.test_distance) ... ok
+test_model (__main__.Checks.test_model) ... ok
+test_report (__main__.Checks.test_report) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 11.208s
+
+OK
+
+
+ work/full/FP16-KMeans/replication  | python -B range_study.py  | exit 0  | elapsed seconds 27.0323  | seeds 125, 0:9
+iris fp16 [90  0  0]
+iris acc32 [0 0 0]
+iris q [0 0 0]
+wine_data fp16 [90 12 12]
+wine_data acc32 [0 0 0]
+wine_data q [0 0 0]
+overlap fp16 [90 24 51]
+overlap acc32 [0 0 0]
+overlap q [0 0 0]
+
+
+ work/full/FP16-KMeans/replication  | python -B holdout.py  | exit 0  | elapsed seconds 19.1095  | seeds 1000:1199, bootstrap 94
+[no console output]
+
+ work/full/FP16-KMeans/replication  | python -B tie_test.py  | exit 0  | elapsed seconds 10.1655  | seeds 1000:1199, 2000:2199, peaks
+totals [219900  38400      6     72     92     48] better/same/worse 17 182 1
+[['peak8', 6, 0, 0, 0, 0], ['peak128', 6, 0, 25, 3, 0], ['peak1024', 6, 1, 25, 3, 0], ['peak8192', 6, 4, 25, 3, 3], ['peak32768', 6, 4, 25, 3, 3]]
+totals [419900  38400     12     50     67     40] better/same/worse 12 186 2
+[['peak8', 6, 0, 0, 0, 0], ['peak128', 6, 0, 25, 3, 0], ['peak1024', 6, 1, 25, 3, 0], ['peak8192', 6, 4, 25, 3, 3], ['peak32768', 6, 4, 25, 3, 3]]
+
+
+ work/full/FP16-KMeans/replication  | python -B audit_extension.py  | exit 0  | elapsed seconds 1.2789  | seeds checks prior files
+PASS: accumulator boundary, scale controls, holdout pairing, selective retries and outlier counterexample
+
+
+ work/review  | python -B reviewer.py  | exit 0  | elapsed seconds 130.7748  | seeds 2000:2199, 3000:4199, bootstrap 94
+problems 200
+none [ 0.00000000e+00  6.70000000e+01 -3.19899682e-02  3.90000000e+01
+  0.00000000e+00  5.80000000e+01] -0.00015994984094163279 20
+ties [ 5.0000000e+01  4.0000000e+01 -2.5313559e-02  4.3000000e+01
+  2.9000000e+01  2.9000000e+01] -0.0001265677950102645 12
+one_step [ 1.40000000e+02  1.20000000e+01 -4.44269669e-03  4.00000000e+01
+  3.80000000e+01  1.00000000e+00] -2.2213483457996786e-05 6
+two_steps [ 2.58000000e+02  1.10000000e+01 -1.95339611e-03  4.00000000e+01
+  3.90000000e+01  0.00000000e+00] -9.766980549473226e-06 5
+all [ 1.92000000e+05  1.10000000e+01 -1.95339611e-03  4.00000000e+01
+  4.00000000e+01  0.00000000e+00] -9.766980549473226e-06 5
+paired 95% interval (pp) [0.00520833 0.140625  ]
+better worse 12 2
+top contributions [np.int64(3), np.int64(4), np.int64(4), np.int64(6), np.int64(7)]
+problems 1000
+none [ 0.00000000e+00  5.77000000e+02 -2.79214167e-02  2.41000000e+02
+  0.00000000e+00  4.99000000e+02] -2.792141670294124e-05 126
+ties [2.80000000e+02 2.35000000e+02 1.24443227e-02 2.31000000e+02
+ 1.45000000e+02 1.21000000e+02] 1.2444322738747072e-05 76
+one_step [ 8.06000000e+02  1.48000000e+02 -1.44206581e-02  2.32000000e+02
+  2.18000000e+02  1.40000000e+01] -1.4420658138380338e-05 51
+two_steps [ 1.3660000e+03  1.4600000e+02 -1.5677525e-02  2.3000000e+02
+  2.2900000e+02  0.0000000e+00] -1.567752498803965e-05 54
+all [ 9.6000000e+05  1.4600000e+02 -1.5677525e-02  2.3000000e+02
+  2.3000000e+02  0.0000000e+00] -1.567752498803965e-05 54
+paired 95% interval (pp) [0.090625   0.29947917]
+better worse 64 11
+top contributions [np.int64(13), np.int64(14), np.int64(17), np.int64(38), np.int64(88)]
+problems 200
+none [ 0.00000000e+00  1.47900000e+03 -3.86194136e-03  5.93000000e+02
+  0.00000000e+00  1.47600000e+03] -1.9309706786245217e-05 182
+ties [3.62000000e+02 1.16100000e+03 6.72830507e-03 5.73000000e+02
+ 1.88000000e+02 1.16500000e+03] 3.3641525333126255e-05 165
+one_step [1.03900000e+03 6.59000000e+02 1.59890792e-02 5.75000000e+02
+ 4.00000000e+02 6.19000000e+02] 7.994539611429875e-05 106
+two_steps [1.76400000e+03 3.22000000e+02 4.47959652e-04 5.87000000e+02
+ 5.20000000e+02 2.45000000e+02] 2.2397982614774658e-06 63
+all [ 1.92000000e+05  8.50000000e+01 -4.02022556e-03  5.58000000e+02
+  5.58000000e+02  0.00000000e+00] -2.010112778809303e-05 14
+paired 95% interval (pp) [0.54947917 1.12239583]
+better worse 82 23
+top contributions [np.int64(14), np.int64(16), np.int64(18), np.int64(18), np.int64(21)]
+
+
+ work/review  | python -B real_review.py  | exit 0  | elapsed seconds 15.8674  | seeds 5000:5099 per dataset
+iris none [0 4 4]
+iris ties [4 0 0]
+iris one_step [22  0  0]
+iris two_steps [37  0  0]
+iris all [75000     0     0]
+wine_data none [0 8 8]
+wine_data ties [22  1  1]
+wine_data one_step [68  0  0]
+wine_data two_steps [119   0   0]
+wine_data all [89000     0     0]
+
+Run B | Windows | Python 3.14.11 | NumPy 2.5.0 | assertions enabled
+
+ work/full/FP16-KMeans/replication  | python -B experiment.py  | exit 0  | elapsed seconds 30.5415  | seeds 42 pilot, 125 overlap, 0:9
+Pilot 327 878
+completed iris
+completed wine_data
+completed overlap
+
+
+ work/full/FP16-KMeans/replication  | python -B validate.py  | exit 0  | elapsed seconds 11.8284  | seeds 125, 0:9
+test_bounds (__main__.Checks.test_bounds) ... ok
+test_cancellation (__main__.Checks.test_cancellation) ... ok
+test_distance (__main__.Checks.test_distance) ... ok
+test_model (__main__.Checks.test_model) ... ok
+test_report (__main__.Checks.test_report) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 10.299s
+
+OK
+
+
+ work/full/FP16-KMeans/replication  | python -B range_study.py  | exit 0  | elapsed seconds 24.383  | seeds 125, 0:9
+iris fp16 [90  0  0]
+iris acc32 [0 0 0]
+iris q [0 0 0]
+wine_data fp16 [90 12 12]
+wine_data acc32 [0 0 0]
+wine_data q [0 0 0]
+overlap fp16 [90 24 51]
+overlap acc32 [0 0 0]
+overlap q [0 0 0]
+
+
+ work/full/FP16-KMeans/replication  | python -B holdout.py  | exit 0  | elapsed seconds 17.5228  | seeds 1000:1199, bootstrap 94
+[no console output]
+
+ work/full/FP16-KMeans/replication  | python -B tie_test.py  | exit 0  | elapsed seconds 9.2539  | seeds 1000:1199, 2000:2199, peaks
+totals [219900  38400      6     72     92     48] better/same/worse 17 182 1
+[['peak8', 6, 0, 0, 0, 0], ['peak128', 6, 0, 25, 3, 0], ['peak1024', 6, 1, 25, 3, 0], ['peak8192', 6, 4, 25, 3, 3], ['peak32768', 6, 4, 25, 3, 3]]
+totals [419900  38400     12     50     67     40] better/same/worse 12 186 2
+[['peak8', 6, 0, 0, 0, 0], ['peak128', 6, 0, 25, 3, 0], ['peak1024', 6, 1, 25, 3, 0], ['peak8192', 6, 4, 25, 3, 3], ['peak32768', 6, 4, 25, 3, 3]]
+
+
+ work/full/FP16-KMeans/replication  | python -B audit_extension.py  | exit 0  | elapsed seconds 1.1274  | seeds checks prior files
+PASS: accumulator boundary, scale controls, holdout pairing, selective retries and outlier counterexample
+
+
+ work/review  | python -B reviewer.py  | exit 0  | elapsed seconds 148.6317  | seeds 2000:2199, 3000:4199, bootstrap 94
+problems 200
+none [ 0.00000000e+00  6.70000000e+01 -3.19899682e-02  3.90000000e+01
+  0.00000000e+00  5.80000000e+01] -0.00015994984094163279 20
+ties [ 5.0000000e+01  4.0000000e+01 -2.5313559e-02  4.3000000e+01
+  2.9000000e+01  2.9000000e+01] -0.0001265677950102645 12
+one_step [ 1.40000000e+02  1.20000000e+01 -4.44269669e-03  4.00000000e+01
+  3.80000000e+01  1.00000000e+00] -2.2213483457996786e-05 6
+two_steps [ 2.58000000e+02  1.10000000e+01 -1.95339611e-03  4.00000000e+01
+  3.90000000e+01  0.00000000e+00] -9.766980549473226e-06 5
+all [ 1.92000000e+05  1.10000000e+01 -1.95339611e-03  4.00000000e+01
+  4.00000000e+01  0.00000000e+00] -9.766980549473226e-06 5
+paired 95% interval (pp) [0.00520833 0.140625  ]
+better worse 12 2
+top contributions [np.int64(3), np.int64(4), np.int64(4), np.int64(6), np.int64(7)]
+problems 1000
+none [ 0.00000000e+00  5.77000000e+02 -2.79214167e-02  2.41000000e+02
+  0.00000000e+00  4.99000000e+02] -2.792141670294124e-05 126
+ties [2.80000000e+02 2.35000000e+02 1.24443227e-02 2.31000000e+02
+ 1.45000000e+02 1.21000000e+02] 1.2444322738747072e-05 76
+one_step [ 8.06000000e+02  1.48000000e+02 -1.44206581e-02  2.32000000e+02
+  2.18000000e+02  1.40000000e+01] -1.4420658138380338e-05 51
+two_steps [ 1.3660000e+03  1.4600000e+02 -1.5677525e-02  2.3000000e+02
+  2.2900000e+02  0.0000000e+00] -1.567752498803965e-05 54
+all [ 9.6000000e+05  1.4600000e+02 -1.5677525e-02  2.3000000e+02
+  2.3000000e+02  0.0000000e+00] -1.567752498803965e-05 54
+paired 95% interval (pp) [0.090625   0.29947917]
+better worse 64 11
+top contributions [np.int64(13), np.int64(14), np.int64(17), np.int64(38), np.int64(88)]
+problems 200
+none [ 0.00000000e+00  1.47900000e+03 -3.86194136e-03  5.93000000e+02
+  0.00000000e+00  1.47600000e+03] -1.9309706786245217e-05 182
+ties [3.62000000e+02 1.16100000e+03 6.72830507e-03 5.73000000e+02
+ 1.88000000e+02 1.16500000e+03] 3.3641525333126255e-05 165
+one_step [1.03900000e+03 6.59000000e+02 1.59890792e-02 5.75000000e+02
+ 4.00000000e+02 6.19000000e+02] 7.994539611429875e-05 106
+two_steps [1.76400000e+03 3.22000000e+02 4.47959652e-04 5.87000000e+02
+ 5.20000000e+02 2.45000000e+02] 2.2397982614774658e-06 63
+all [ 1.92000000e+05  8.50000000e+01 -4.02022556e-03  5.58000000e+02
+  5.58000000e+02  0.00000000e+00] -2.010112778809303e-05 14
+paired 95% interval (pp) [0.54947917 1.12239583]
+better worse 82 23
+top contributions [np.int64(14), np.int64(16), np.int64(18), np.int64(18), np.int64(21)]
+
+
+ work/review  | python -B real_review.py  | exit 0  | elapsed seconds 12.7901  | seeds 5000:5099 per dataset
+iris none [0 4 4]
+iris ties [4 0 0]
+iris one_step [22  0  0]
+iris two_steps [37  0  0]
+iris all [75000     0     0]
+wine_data none [0 8 8]
+wine_data ties [22  1  1]
+wine_data one_step [68  0  0]
+wine_data two_steps [119   0   0]
+wine_data all [89000     0     0]
+
+Run A compare 
+ CSVs: 17 rows: 13571 numeric fields: 105950 byte matches: 17
+104 claim and design checks passed. No divergent seed.
+
+Run A examples 
+ 2115 two_steps FP64 mismatches, none -> selected 0 0 selections 0 missed local 1 final vs matched 0
+2161 ties FP64 mismatches, none -> selected 0 6 selections 1 missed local 1 final vs matched 6
+3257 ties FP64 mismatches, none -> selected 88 0 selections 2 missed local 0 final vs matched 0
+3586 two_steps FP64 mismatches, none -> selected 0 0 selections 0 missed local 1 final vs matched 0
+4005 two_steps FP64 mismatches, none -> selected 19 4 selections 14 missed local 1 final vs matched 4
+peak 128 shift -4 encoded [0.0, 0.0006251335144042969, 8.0, 0.0005626678466796875, 6.252527236938477e-05, 0.0006875991821289062] flushed 0
+d2 first two samples to first two centers [[0.0, 0.0], [0.0, 0.0]] fp32 [[0.0, 3.9079191083146725e-07], [3.9079191083146725e-07, 0.0]]
+FP64 [0, 1, 2, 1, 0, 1] base [0, 0, 2, 0, 0, 0] corrected [0, 1, 2, 1, 0, 1] calls 25
+peak 8192 shift -10 encoded [0.0, 0.0, 8.0, 0.0, 0.0, 0.0] flushed 4
+d2 first two samples to first two centers [[0.0, 0.0], [0.0, 0.0]] fp32 [[0.0, 0.0], [0.0, 0.0]]
+FP64 [0, 1, 2, 1, 0, 1] base [0, 0, 2, 0, 0, 0] corrected [0, 0, 2, 0, 0, 0] calls 25
+1094 raw shift 0 wrong IDs (zero based) []
+1094 scaled shift 5 wrong IDs (zero based) [105]
+fp16 centroid 0 y 1.65234375 3e9c fixture 1.65234375 coordinates differing []
+q centroid 0 y 1.6513671875 3e9b fixture 1.65234375 coordinates differing [[0, 1]]
+
+Run A test_compare 
+ test_changed_numeric (__main__.Comparator.test_changed_numeric) ... ok
+test_duplicate (__main__.Comparator.test_duplicate) ... ok
+test_exact (__main__.Comparator.test_exact) ... ok
+test_line_endings (__main__.Comparator.test_line_endings) ... ok
+test_missing_leading_zeros (__main__.Comparator.test_missing_leading_zeros) ... ok
+test_nonfinite (__main__.Comparator.test_nonfinite) ... ok
+test_reordered (__main__.Comparator.test_reordered) ... ok
+test_replaced_key (__main__.Comparator.test_replaced_key) ... ok
+test_serialization (__main__.Comparator.test_serialization) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.403s
+
+OK
+

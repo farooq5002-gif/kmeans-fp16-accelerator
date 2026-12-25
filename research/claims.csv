@@ -1,0 +1,105 @@
+source,measure,denominator,expected,observed,status
+design,runs IDs missing/extra,2400,"(0, 0)","(0, 0)",PASS
+design,summary IDs missing/extra,24,"(0, 0)","(0, 0)",PASS
+design,widths IDs missing/extra,3,"(0, 0)","(0, 0)",PASS
+design,scale IDs missing/extra,120,"(0, 0)","(0, 0)",PASS
+design,range_trials IDs missing/extra,420,"(0, 0)","(0, 0)",PASS
+design,range_summary IDs missing/extra,21,"(0, 0)","(0, 0)",PASS
+design,range_order IDs missing/extra,810,"(0, 0)","(0, 0)",PASS
+design,outlier IDs missing/extra,10,"(0, 0)","(0, 0)",PASS
+design,mixtures IDs missing/extra,1000,"(0, 0)","(0, 0)",PASS
+design,mixtures_summary IDs missing/extra,5,"(0, 0)","(0, 0)",PASS
+design,review_trials IDs missing/extra,7000,"(0, 0)","(0, 0)",PASS
+design,real_trials IDs missing/extra,1000,"(0, 0)","(0, 0)",PASS
+design,ties IDs missing/extra,205,"(0, 0)","(0, 0)",PASS
+design,ties_new IDs missing/extra,205,"(0, 0)","(0, 0)",PASS
+Task 01 / review,2000-2199 none vs FP64,38400,67,67,PASS
+Task 01 / review,2000-2199 ties vs FP64,38400,40,40,PASS
+Task 01 / review,2000-2199 one_step vs FP64,38400,12,12,PASS
+Task 01 / review,2000-2199 two_steps vs FP64,38400,11,11,PASS
+Task 01 / review,2000-2199 all vs FP64,38400,11,11,PASS
+Task 01 / review,3000-3999 none vs FP64,192000,577,577,PASS
+review,3000-3999 none selections,960000,0,0,PASS
+review,3000-3999 none vs matched,192000,499,499,PASS
+Task 01 / review,3000-3999 ties vs FP64,192000,235,235,PASS
+review,3000-3999 ties selections,960000,280,280,PASS
+review,3000-3999 ties vs matched,192000,121,121,PASS
+Task 01 / review,3000-3999 one_step vs FP64,192000,148,148,PASS
+review,3000-3999 one_step selections,960000,806,806,PASS
+review,3000-3999 one_step vs matched,192000,14,14,PASS
+Task 01 / review,3000-3999 two_steps vs FP64,192000,146,146,PASS
+review,3000-3999 two_steps selections,960000,1366,1366,PASS
+review,3000-3999 two_steps vs matched,192000,0,0,PASS
+plan,two-step unflagged local,960000,1,1,PASS
+Task 01 / review,3000-3999 all vs FP64,192000,146,146,PASS
+review,3000-3999 all selections,960000,960000,960000,PASS
+review,3000-3999 all vs matched,192000,0,0,PASS
+review,tie wins/losses/largest gain,1000,"(64, 11, 88)","(64, 11, 88)",PASS
+review,tie interval pp,10000,0.091 to 0.299,0.091 to 0.299,PASS
+Task 01 / review,4000-4199 none vs FP64,38400,1479,1479,PASS
+Task 01 / review,4000-4199 ties vs FP64,38400,1161,1161,PASS
+Task 01 / review,4000-4199 one_step vs FP64,38400,659,659,PASS
+Task 01 / review,4000-4199 two_steps vs FP64,38400,322,322,PASS
+Task 01,stress vs matched,38400,245,245,PASS
+review,stress selections,192000,1764,1764,PASS
+Task 01 / review,4000-4199 all vs FP64,38400,85,85,PASS
+review,iris none vs encoded FP64,15000,4,4,PASS
+review,iris ties vs encoded FP64,15000,0,0,PASS
+review,iris one_step vs encoded FP64,15000,0,0,PASS
+review,wine_data none vs encoded FP64,17800,8,8,PASS
+review,wine_data ties vs encoded FP64,17800,1,1,PASS
+review,wine_data one_step vs encoded FP64,17800,0,0,PASS
+pilot,vectors and original matches,10000,"(327, 878)","(327, 878)",PASS
+pilot,total permutations,,10000,10000,PASS
+p3 Table 1,iris fp16 changed labels,90,0,0,PASS
+p3,iris changed centers,90,90,90,PASS
+p3 Table 1,iris acc32 changed labels,90,0,0,PASS
+p3 Table 1,iris qsafe changed labels,90,0,0,PASS
+p3 Table 2,iris raw disagreement %,1500,50.20,50.20,PASS
+p3 Table 2,iris shifted disagreement %,1500,0.00,0.00,PASS
+p3 Table 2,iris raw caps %,22500,54.01,54.01,PASS
+p3 Table 1,wine_data fp16 changed labels,90,12,12,PASS
+p3,wine_data changed centers,90,90,90,PASS
+p3 Table 1,wine_data acc32 changed labels,90,0,0,PASS
+p3 Table 1,wine_data qsafe changed labels,90,0,0,PASS
+p3 Table 2,wine_data raw disagreement %,1780,62.13,62.13,PASS
+p3 Table 2,wine_data shifted disagreement %,1780,0.00,0.00,PASS
+p3 Table 2,wine_data raw caps %,26700,97.76,97.76,PASS
+p3 Table 1,overlap fp16 changed labels,90,24,24,PASS
+p3,overlap changed centers,90,90,90,PASS
+p3 Table 1,overlap acc32 changed labels,90,0,0,PASS
+p3 Table 1,overlap qsafe changed labels,90,0,0,PASS
+p3 Table 2,overlap raw disagreement %,2560,26.21,26.21,PASS
+p3 Table 2,overlap shifted disagreement %,2560,0.23,0.23,PASS
+p3 Table 2,overlap raw caps %,38400,43.09,43.09,PASS
+p3,FP32 lost small term,6,4,4,PASS
+p3,Q cancellation mean,6,"[0.0003254413604736328, 0.0003254413604736328, 0.0003254413604736328, 0.0003254413604736328, 0.0003254413604736328, 0.0003254413604736328]","[0.0003254413604736328, 0.0003254413604736328, 0.0003254413604736328, 0.0003254413604736328, 0.0003254413604736328, 0.0003254413604736328]",PASS
+p3,conditioned cap hits,613200,0,0,PASS
+p4,widths at 256,,"[36, 37, 38, 39]","[36, 37, 38, 39]",PASS
+p4,wins/ties/losses,200,69/130/1,69/130/1,PASS
+p4,worse seeds and excess errors,,"[(1094, 1)]","[(1094, 1)]",PASS
+p4,reduction interval pp,10000,7.59 to 13.79,7.59 to 13.79,PASS
+p4,mean reduction pp,200,10.60,10.60,PASS
+p4,all problems,200,200,200,PASS
+p4,all raw %,38400,10.8385,10.8385,PASS
+p4,all B8 %,38400,0.2396,0.2396,PASS
+p4,low problems,200,50,50,PASS
+p4,low raw %,9600,8.802,8.802,PASS
+p4,low B8 %,9600,0.344,0.344,PASS
+p4,middle problems,200,104,104,PASS
+p4,middle raw %,19968,0.145,0.145,PASS
+p4,middle B8 %,19968,0.145,0.145,PASS
+p4,high problems,200,46,46,PASS
+p4,high raw %,8832,37.228,37.228,PASS
+p4,high B8 %,8832,0.340,0.340,PASS
+p5 Table 3,ties recomputed_rows,192000,72,72,PASS
+p5 Table 3,ties base_errors,38400,92,92,PASS
+p5 Table 3,ties corrected_errors,38400,48,48,PASS
+p5,ties peak 128 flushed/before/after,6,"[0, 3, 0]","[0, 3, 0]",PASS
+p5,ties peak 8192 flushed/before/after,6,"[4, 3, 3]","[4, 3, 3]",PASS
+p5 Table 3,ties_new recomputed_rows,192000,50,50,PASS
+p5 Table 3,ties_new base_errors,38400,67,67,PASS
+p5 Table 3,ties_new corrected_errors,38400,40,40,PASS
+p5,tie wins/equal/losses,200,"[12, 186, 2]","[12, 186, 2]",PASS
+p5,ties_new peak 128 flushed/before/after,6,"[0, 3, 0]","[0, 3, 0]",PASS
+p5,ties_new peak 8192 flushed/before/after,6,"[4, 3, 3]","[4, 3, 3]",PASS

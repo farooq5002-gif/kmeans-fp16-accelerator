@@ -1,0 +1,1 @@
+Iris by R. Fisher https://doi.org/10.24432/C56C76 and Wine by S. Aeberhard and M. Forina https://doi.org/10.24432/C5PC7J via scikit-learn 1.5.2. UCI Machine Learning Repository, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Standardized in memory. Source accelerator https://github.com/farooq5002-gif/kmeans-fp16-accelerator/tree/74acaffa2e49a9fc5ecf957c49ccf3a37bdb6de9

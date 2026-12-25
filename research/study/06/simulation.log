@@ -1,0 +1,54 @@
+Successfully installed numpy-2.5.0
+Python 3.12.3
+PASS host bounds and width, generated 18 system fixtures and 192 FP32 vectors
+Icarus Verilog version 12.0 (stable) ()
+Icarus Verilog runtime version 12.0 (stable) ()
+system46 passed
+system64 passed
+iris_64_1 passed
+iris_64_-1 passed
+iris_49_1 passed
+iris_49_-1 passed
+iris_34_1 passed
+iris_34_-1 passed
+wine_data_64_1 passed
+wine_data_64_-1 passed
+wine_data_49_1 passed
+wine_data_49_-1 passed
+wine_data_35_1 passed
+wine_data_35_-1 passed
+overlap_64_1 passed
+overlap_64_-1 passed
+overlap_49_1 passed
+overlap_49_-1 passed
+overlap_36_1 passed
+overlap_36_-1 passed
+cancel0 passed
+cancel1 passed
+cancel2 passed
+cancel3 passed
+cancel4 passed
+cancel5 passed
+FP32 PASS D=          4
+FP32 PASS D=         13
+FP32 PASS D=         32
+FP32 PASS D=         64
+PASS N=256 commits=768 requests=768 clocks=3075
+PASS N=256 commits=768 requests=768 clocks=3075
+PASS N=256 commits=768 requests=768 clocks=3075
+PASS N=256 commits=768 requests=768 clocks=3075
+PASS N=256 commits=768 requests=768 clocks=3075
+PASS N=256 commits=256 requests=256 clocks=1027
+PASS N=256 commits=256 requests=256 clocks=1027
+PASS N=256 commits=768 requests=0 clocks=774
+PASS N=256 commits=768 requests=768 clocks=3075
+PASS N=256 commits=768 requests=256 clocks=1543
+PASS N=256 commits=768 requests=0 clocks=774
+PASS N=5 commits=15 requests=3 clocks=29
+PASS N=5 commits=15 requests=3 clocks=29
+PASS N=5 commits=10 requests=3 clocks=22
+PASS N=5 commits=10 requests=3 clocks=22
+PASS N=5 commits=15 requests=0 clocks=21
+PASS N=5 commits=15 requests=15 clocks=63
+PASS N=5 commits=15 requests=3 clocks=29
+PASS 26 legacy benches, 192 FP32 rows, 18 system cases

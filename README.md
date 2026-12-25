@@ -19,6 +19,19 @@ The first command regenerates the 13 baseline memory files in a temporary direct
 
 To inspect the full run, execute `python run_tests.py tb_kmeans_top` and open `tb_kmeans_top.vcd` in GTKWave. Follow `state`, `point_index`, `d0`, `d1`, `d2`, `label`, `centroids_out` and `done`.
 
+## Numerical reproduction
+
+[Study and replay instructions](research/README.md) · [Policy comparisons](research/policies.csv) · [Experimental logs](research/execution.log) · [File checks](research/baseline_diff.csv)
+
+Two clean software runs reproduced all 17 archived result tables byte for byte. The study measures how coordinate scaling, accumulation order and selective FP32 distance recomputation affect assignments after five passes.
+
+| Historical workload | Two-step selections / point-passes | Final labels differing from matched FP32 |
+| --- | ---: | ---: |
+| 1,000 mixtures with 2–13 features | 1,366 / 960,000 | 0 / 192,000 |
+| 200 stress mixtures with 64 features | 1,764 / 192,000 | 245 / 38,400 |
+
+The two-step rule recomputes all center distances for a point when the two smallest FP16 distance codes differ by at most two. The reference uses FP32 distances on every point with the same FP16 storage and fixed-point update. The stress generator also reduces the spread of the centers, so the effect of dimension alone remains unresolved. Scaling and retries are software experiments. The RTL below is unchanged.
+
 ## How the accelerator works
 
 The [dataset generator](python/gen_vectors.py) uses seed 42 and places one point from each of three separated groups first. Those three points initialize the centroids. For each point, the hardware computes all three squared distances in the same assignment cycle. Comparing squared distances avoids a square root.
@@ -90,7 +103,7 @@ The default baseline disables both `EARLY_STOP` and `SSE_EN`. When enabled, earl
 - The initial groups are well separated. The reference centroids stabilize after the first update, but the controller still runs all five passes. The label agreement on this dataset cannot establish accuracy on overlapping groups.
 - This is a simulation study. Clock cycles alone provide no measured FPGA frequency, speedup, area, power or energy figures.
 
-For a follow-up experiment, vary cluster overlap and coordinate scale independently. Keep the input order, initial centers and pass count identical across implementations. Record label disagreements, saturated distances and centroid errors against a higher-precision reference for each seed. Save the Git commit, simulator version and complete regression log with every result.
+For a follow-up experiment, vary dimension and cluster overlap independently. Keep the input order, initial centers and pass count identical across implementations. Record label disagreements, saturated distances and centroid errors against a higher-precision reference for each seed. Save the Git commit, simulator version and complete regression log with every result.
 
 ## Project team
 

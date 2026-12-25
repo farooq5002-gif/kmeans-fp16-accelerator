@@ -1,0 +1,5 @@
+# Keep tree2 under the frozen rule
+
+The five-pass D64, spread 0.125 cell recorded 165 serial and 0 balanced differences per 19200 labels against matched FP32. Improvement was 0.8594 percentage points (paired 95% interval 0.4427 to 1.3646). Removing repeat 83 gives 0.6839. Wins/ties/losses were 26/74/0. The highest mean candidate retry rate was 0.9115% in cell 11. The gate requires a positive lower endpoint and a worst rate below 1%. It makes no hardware, continuous-accuracy or universal ranking claim.
+
+Read [paired comparisons](paired.csv), [plot](paired.svg), [all controls](summary.csv), [raw rows](raw.csv.gz) and [protocol](../04/protocol.md). Positive gain favors tree2. Cost and SSE deltas are tree2 minus serial. The four budget flags are in ascending order. Row counts are point-passes. Raw labels pack two bits per row, high bit first. The first local miss uses pass (one-based), row (zero-based), selected ID and matched ID. The center hash records post-update original-unit binary64 bytes. Radar is descriptive. Bootstrap limits are pointwise. Empty uncertainty fields indicate no interval.

@@ -1,0 +1,124 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=24mm,top=24mm,bottom=22mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,booktabs,xcolor,fancyhdr,hyperref}
+\definecolor{ink}{HTML}{163454}
+\definecolor{sea}{HTML}{00746B}
+\definecolor{mist}{HTML}{E8F4F3}
+\definecolor{orange}{HTML}{AC4823}
+\hypersetup{colorlinks=true,urlcolor=sea,citecolor=sea,linkcolor=ink,pdftitle={When a two-step retry preserves FP16 K-means assignments}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{sea} NUMERICAL METHODS \quad / \quad K-MEANS}
+\fancyhead[R]{\sffamily\small\color{ink} RESEARCH DRAFT \quad 25 DEC 2026}
+\fancyfoot[L]{\small\sffamily\color{ink} FP16 distance reduction \quad / \quad Reproducible study}
+\fancyfoot[R]{\sffamily\color{sea}\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.16}
+\newcommand{\topic}[1]{\par\medskip{\sffamily\bfseries\large\color{ink}#1}\par\nobreak}
+\newcommand{\heading}[1]{{\sffamily\bfseries\LARGE\color{ink}#1\par}}
+\newcommand{\callout}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-18pt\relax}{\color{ink}#1}}\endgroup\par}
+\newcommand{\repo}[2]{\href{https://github.com/farooq5002-gif/kmeans-fp16-accelerator/#1}{#2}}
+\newcommand{\study}[2]{\repo{tree/main/research/study/#1}{#2}}
+\newcommand{\bars}[2]{\textcolor{#1}{\rule{#2mm}{6pt}}}
+\setlength{\emergencystretch}{1.5em}
+\begin{document}
+\raggedbottom
+\heading{When a two-step retry preserves\\FP16 K-means assignments}
+{\sffamily\large\color{sea} A paired evaluation of reduction order and selective FP32 distances}
+
+\topic{Abstract}
+A small gap between two computed distances can identify uncertain K-means assignments. The order of addition also changes which uncertain rows reach that test. We compare two implementations with the same trigger. One adds half-precision squares from left to right. The other adds adjacent pairs in a balanced tree. Both recompute every center distance in FP32 when the closest two half codes differ by at most two steps.
+
+Across 1,200 new Gaussian mixture problems the balanced rule matched the all-row FP32-distance control on all 230,400 final labels after five passes. The serial rule differed on 269. In the prespecified 64-feature, high-overlap cell, the paired reduction in disagreement was 0.859 percentage points (95\% interval 0.443 to 1.365). The largest cell mean retry rate was 0.9115\%. The balanced rule still differed from continuous FP64 on 402 labels. A four-feature counterexample shows how lost squares defeat the trigger.
+
+\callout{\textbf{Interpretation.} For these workloads, changing the reduction order preserved the stored-data control within the average retry budget. The result leaves open whether the design improves the clustering objective or reduces physical execution cost.}
+
+\topic{1 \quad Why compare addition orders?}
+Lloyd iteration assigns each sample to its nearest center and recomputes the means. One incorrect assignment can move two centers and alter later decisions. A wider centroid sum prevents some order dependence but cannot undo a ranking error in the previous assignment.
+
+Our starting point is a reproducibility study of a parameterized FP16 accelerator. In 270 historical shuffles, sequential FP16 centroid sums changed at least one label in 36 runs. FP32 sums and bounded fixed-point sums each changed none. The fixed-point result follows from a range contract. With 24 fractional bits, 256 samples and coordinate magnitude at most eight, the largest positive integer sum is $256\cdot8\cdot2^{24}=2^{35}$. Signed 36-bit storage falls short by one unit. A signed 37-bit register covers every prefix. Reciprocal approximation and output rounding still affect means.
+
+\topic{Related approaches}
+Specialized FPGA accumulators \cite{acc} and bit-serial K-means \cite{bis} address arithmetic and data movement. MX-KMeans studies microscaling quantization \cite{mx}. Carson, Chen and Liu \cite{carson} test individual expanded distances and return to working inputs for a direct correction. Their Algorithm 4.1 uses conservative error bounds. Their GPU test in Section 6.1.2 has a separate empirical threshold. Our direct path retains only half data and selects entire rows. We do not replicate their kernels or rank the methods by speed.
+
+\newpage
+\heading{2 \quad A decision at fixed stored centers}
+For stored point $x$ and center $c_j$, let $H$ round to nearest binary16 with ties to even, saturation at 65504 and flushing of rounded subnormals to zero. For feature $i$ compute
+\[
+ s_{ji}=H\!\left(H(x_i-c_{ji})^2\right),\qquad
+ d_j=\operatorname{reduce}_{H(+)}(s_{j1},\ldots,s_{jD}).
+\]
+Serial reduction starts with the first square. The tree adds adjacent pairs at each level and carries any unpaired value forward. At $D=64$ both use 63 additions. Their dependency depths are 63 and six. These are operation counts.
+
+For canonical nonnegative half distances, sort the unsigned encodings. If the first two codes differ by at most two, recompute all $K$ distances from the same stored coordinates with FP32 subtraction, multiplication and summation. Resolve ties by lowest ID. A sole center needs no comparison. Saturation prompts correction in the selective implementation. The code gap counts representable steps even at an exponent boundary. Its absolute size depends on scale.
+
+\topic{A conservative alternative}
+For $1\leq D\leq64$, let $S_j$ be the exact squared distance on the stored inputs, $m=D+2$ and $u=2^{-11}$. On a surviving feature, subtraction rounding enters twice, multiplication once and additions at most $D-1$ times. A flushed square loses less than $2^{-13}$ in original squared units of the stored data. Surviving nonnegative normal terms cannot flush on addition. Bounded coordinates keep every partial sum below saturation. Hence
+\[
+ \frac{d_j}{(1+u)^m}\ \leq S_j\ \leq\ \frac{d_j}{(1-u)^m}+D2^{-13}.
+\]
+Allowing also for FP32 roundoff, a common radius for both targets is $r_j=md_j/1024+D/4096$ (derivation in \study{03}{Task 03}). If $d_w+r_w<\min_{j\ne w}(d_j-r_j)$, both rankings select $w$. Otherwise the interval policy retries. FP32 itself can tie an exact distinction. At the origin, the squared norms of $(1,2^{-14})$ and $(1,0)$ round to the same FP32 value.
+
+\topic{Development evidence and selection}
+Thirty independent draws per cell gave 20 local misses for serial two-step. Ordered stage replacement first changed 18 winners during summation and two during subtraction. For example, in D32, spread 1, repeat 20, pass 2, row 169, serial accumulation chose center 1 instead of 2 at a gap of three. The final labels recovered. Conversely, a change early in a trajectory can persist after local errors disappear.
+
+The dimension heuristic $\lceil D/16\rceil$ left 57 final differences and reached 1.458\% retries. The interval policy left none but reached 70.75\%. Balanced two-step left none at a peak of 0.8681\%. We froze this candidate before confirmation.
+
+\callout{\textbf{A failure outside the grid.} At the origin compare half-rounded centers $(.007,.007,.007,0)$ and $(.009,0,0,0)$. Three small squares vanish while the fourth survives. Both orders accept the first center beyond the retry gap. FP32 correctly selects the second.}
+
+\newpage
+\heading{3 \quad Locked confirmation}
+Each cell contains 100 independent problems with 192 samples and three centers. Center coordinates are independent zero-mean Gaussian draws with standard deviation $\sigma$. Each point chooses a center uniformly and adds independent unit Gaussian noise. Four independent streams supply centers, membership, noise and initial row IDs. All methods share each draw and start.
+
+Scale each batch by $2^{3-\lceil\log_2\max|x|\rceil}$ before half encoding. Use unit gain for a zero batch. The matched reference computes every distance in FP32 with NumPy 2.5.0. It shares encoded samples, 37-bit sums, a rounded Q24 reciprocal, arithmetic right shift by 24, half centroid storage and empty-cluster retention. Additional FP64 controls operate on original or encoded data with FP64 means.
+
+\topic{Five assignments across all 12 cells}
+{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Method & Final differences & Problems affected & Local misses & FP32 rows\\\midrule
+No retry & 2,223 & 370 & 885 & 0\\
+Equal minima & 1,546 & 255 & 534 & 748\\
+One step & 656 & 107 & 186 & 2,357\\
+Two steps, serial & 269 & 40 & 63 & 3,955\\
+\textbf{Two steps, tree} & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{4,054}\\
+All FP32 distances & 0 & 0 & 0 & 1,152,000\\\bottomrule
+\end{tabular*}\par}
+{\small Final differences use 230,400 assignments before the fifth update. A local miss compares the chosen ID with FP32 at that method's own centers. Each selected row recomputes three distances.}
+
+\topic{Where the two-step rules differ}
+{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
+\toprule
+$D$ and $\sigma$ & Serial errors & Tree errors & Tree retries & Share of 96,000 rows\\\midrule
+32 \quad 0.125 & 62 & 0 & 693 & \bars{sea}{36.09} 0.722\%\\
+64 \quad 0.500 & 42 & 0 & 441 & \bars{sea}{22.97} 0.459\%\\
+64 \quad 0.125 & 165 & 0 & 875 & \bars{orange}{45.57} 0.911\%\\\bottomrule
+\end{tabular*}\par}
+{\small Each listed cell contributes 19,200 final labels. Both rules matched all labels in the other nine cells. Bars use 50 mm per percentage point. See \study{05}{the full paired plot and tables}.}
+
+The primary endpoint was the five-pass improvement over serial two-step in the last cell. We resampled paired problems 10,000 times within each cell and used percentile limits. The 95\% interval for improvement excluded zero (0.443 to 1.365 points). The tree improved 26 problems, tied 74 and worsened none. Removing repeat 83, which supplied 35 differences, reduced the benefit from 0.859 to 0.684 points.
+
+The largest tree cell mean was 0.9115\% (pointwise 95\% interval 0.843 to 0.981\%). All cells passed 1\% and 2\%, ten passed 0.5\%, and none passed 0.1\%. In the hardest cell 40 problems exceeded 1\% individually. One retried 18 of 960 rows. The gate concerns means. With zero affected problems out of 100, the one-sided 95\% upper limit for a cell's affected-problem probability is $1-0.05^{1/100}=2.95\%$.
+
+\newpage
+\heading{4 \quad What the comparison establishes}
+\topic{Agreement and objective quality}
+The tree initially misranked 548 rows at its own centers across five passes. Retries covered every observed miss. It spent 99 more retries than serial two-step overall and 26 fewer in the hardest cell. Against original continuous FP64 it differed on 402 final labels. Against FP64 on encoded samples it differed on 106. The two differences overlap and cannot be added.
+
+For each method we evaluate the sum of squared errors (SSE) on original samples with the assigned post-update centers mapped back to original units. In the hardest cell the mean tree-minus-serial SSE was $+0.226$ (paired 95\% interval $-0.983$ to $+1.559$). Sixteen problems improved and ten worsened. Mean adjusted Rand index against continuous FP64 was 0.9917 for the tree. Agreement with the matched path gives no consistent SSE benefit here.
+
+Stopping on consecutive equal labels, repeated state or 100 passes produced 459 serial and zero tree disagreements with the matched path across 230,400 synthetic labels. No cycles or caps occurred. The tree still differed from continuous FP64 on 647 labels. Thirty starts on one fixed 256-row sample of the 34-feature Ionosphere radar dataset \cite{radar} gave zero matched differences for both rules after five passes. The tree retried 51 of 38,400 rows. Repeated starts do not measure variation across datasets.
+
+\topic{Scale and hardware limits}
+In the historical scale sweep, shifting reduced continuous-reference errors from 4,162 to 92 of 38,400. For scales in $[1/16,32)$ both paths gave 29 of 19,968 errors across 104 problems. One case worsened. In the six-point peak-128 example a retry restored three assignments. At peak 8192 four coordinates vanished during encoding and FP32 could recover none of the three lost assignments.
+
+Icarus 12.0 passed 26 inherited benches, 18 new two-dimensional system cases and 192 FP32 checks at four dimensions. The system bench checks committed sums and counts, retries under stalls, and centroid bits. Its optional SSE uses half distances at assignment. Its early stopping uses unchanged centroid bits. The numerical study uses different definitions for both. Full D13 and D64 systems have no routed reports. Frequency, area, energy and board-level throughput remain open.
+
+\textbf{Conclusion.} Keep balanced two-step for the tested numerical regime. Validate new distributions and per-batch budgets separately before deployment. The \repo{commit/ddcd732e151b9b79692de752bc265d8570f42141}{locked protocol} precedes the \repo{commit/fc96b05d71c24bec927ba08701417178b74164b9}{raw evaluation}.
+
+\begingroup\small
+\renewcommand{\refname}{\sffamily\large\color{ink}References}
+\bibliographystyle{unsrt}
+\bibliography{references}
+\endgroup
+\end{document}

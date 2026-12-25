@@ -1,0 +1,20 @@
+{"utc": "2026-12-25T08:53:42.666216+00:00", "python": "3.14.11 (tags/v3.14.11:28de0e3, Dec  8 2026, 12:52:58) [MSC v.1944 64 bit (AMD64)]", "numpy": "2.5.0", "platform": "Windows-11-10.0.26300-SP0", "assertions": true, "workers": 4, "modes": ["continuous", "encoded", "direct_mean", "q64", "none", "ties", "one_step", "two_steps", "all"], "policy_order": ["none", "ties", "one_step", "two_steps", "all"], "namespace": "DEV/KMEANS/T02/v1", "simulators": {"iverilog": null, "vvp": null, "vivado": null}}
+1 DEV02-D04-S1000-K3-R00 0.72 seconds
+61 DEV02-D04-S1000-K3-R22-norm 0.92 seconds
+121 DEV02-D04-S0500-K3-R10 1.14 seconds
+181 DEV02-D04-S0125-K3-R02 1.36 seconds
+241 DEV02-D04-S0125-K3-R27-norm 1.56 seconds
+301 DEV02-D13-S1000-K3-R15 1.78 seconds
+361 DEV02-D13-S0500-K3-R04 2.1 seconds
+421 DEV02-D13-S0500-K5-R05 2.43 seconds
+481 DEV02-D13-S0125-K3-R20 2.73 seconds
+541 DEV02-D32-S1000-K3-R07-norm 3.15 seconds
+601 DEV02-D32-S0500-K3-R01 3.67 seconds
+661 DEV02-D32-S0500-K3-R25 4.11 seconds
+721 DEV02-D32-S0125-K3-R12-norm 4.7 seconds
+781 DEV02-D64-S1000-K3-R03 5.35 seconds
+841 DEV02-D64-S1000-K5-R00 6.19 seconds
+901 DEV02-D64-S0500-K3-R17-norm 7.17 seconds
+961 DEV02-D64-S0125-K3-R05 8.09 seconds
+1021 history-1094 9.24 seconds
+COMPLETE 1031 cases 9279 mode rows 46395 trajectory rows 2570 events 9.8 seconds

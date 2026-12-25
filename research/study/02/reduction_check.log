@@ -1,0 +1,4 @@
+primary 360 {'tree_selected': 1149, 'tree_wrong': 158, 'tree_missed': 0, 'tree_final': 0, 'serial_final': 76} tree affected 0
+normalized 360 {'tree_selected': 1502, 'tree_wrong': 178, 'tree_missed': 0, 'tree_final': 0, 'serial_final': 129} tree affected 0
+k5 120 {'tree_selected': 476, 'tree_wrong': 64, 'tree_missed': 0, 'tree_final': 0, 'serial_final': 28} tree affected 0
+review_stress 200 {'tree_selected': 1808, 'tree_wrong': 237, 'tree_missed': 0, 'tree_final': 0, 'serial_final': 245} tree affected 0

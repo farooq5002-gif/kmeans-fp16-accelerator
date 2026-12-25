@@ -1,0 +1,17 @@
+serial {'selected': 1121, 'local_wrong': 289, 'missed': 20, 'vs_matched': 76, 'vs_continuous': 135}
+4 0 130
+13 0 259
+32 31 347
+64 45 385
+tree {'selected': 1149, 'local_wrong': 158, 'missed': 0, 'vs_matched': 0, 'vs_continuous': 59}
+4 0 127
+13 0 257
+32 0 352
+64 0 413
+local {'serial_wrong': 289, 'repaired': 201, 'introduced': 70, 'balanced_wrong': 158}
+tree W/T/L 13 347 0
+direct vs scaled 1 60 78 78
+direct vs scaled 0.00390625 60 4056 78
+direct vs scaled 100 60 6748 119
+direct vs scaled 512 60 7773 78
+worse {'problem_id': 'DEV02-D64-S0125-K3-R11', 'one_vs_matched': 16, 'two_vs_matched': 18, 'one_vs_two': 18, 'selections_one': 9, 'selections_two': 10, 'first_pass': 1, 'first_row': 25}

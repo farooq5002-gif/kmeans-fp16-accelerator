@@ -1,0 +1,16 @@
+test_reject_foreign_namespace (__main__.Design.test_reject_foreign_namespace) ... ok
+test_seed_cannot_select_family (__main__.Design.test_seed_cannot_select_family) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.431s
+
+OK
+PASS: 12 x 30 primary, 12 x 30 normalized, 12 x 10 K5 and 60 x 3 scale variants. 480 independent draws, 1920 unique keys.
+PASS: archived reviewer values for five seeds, plus seed 1094 and all five peaks
+Parity checked 1
+Parity checked 201
+Parity checked 401
+Parity checked 601
+Parity checked 801
+Parity checked 1001
+PASS: 2570 event records, all first trajectory split IDs, 5155 original reviewer policy trials and 2062 FP64 references

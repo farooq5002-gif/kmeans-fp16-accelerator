@@ -1,0 +1,57 @@
+{
+  "namespace": "DEV/KMEANS/T02/v1",
+  "entropy": [
+    1145394738,
+    20261225,
+    2
+  ],
+  "N": 192,
+  "dimensions": [
+    4,
+    13,
+    32,
+    64
+  ],
+  "spreads": [
+    1,
+    0.5,
+    0.125
+  ],
+  "K": 3,
+  "noise_sd": 1,
+  "scale": 1,
+  "primary_repeats": 30,
+  "normalized_reference_D": 13,
+  "k5_repeats": 10,
+  "scale_repeats": 5,
+  "scale_factors": [
+    0.00390625,
+    100,
+    512
+  ],
+  "passes": 5,
+  "policies": {
+    "none": -1,
+    "ties": 0,
+    "one_step": 1,
+    "two_steps": 2,
+    "all": 65536
+  },
+  "bootstrap_resamples": 10000,
+  "bootstrap_seed": 2026122502,
+  "historical": [
+    1094,
+    2115,
+    2161,
+    3257,
+    3586,
+    4005
+  ],
+  "peaks": [
+    8,
+    128,
+    1024,
+    8192,
+    32768
+  ]
+}

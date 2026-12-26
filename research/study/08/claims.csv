@@ -1,0 +1,26 @@
+claim,file,row_filter,comparator,result,denominator,interval_95,limitation
+Shuffle sensitivity,../../claims.csv,p3 Table 1 changed labels by dataset,FP16 vs acc32 vs qsafe,36 vs 0 vs 0,270 runs per method,descriptive,Repeated permutations of fixed data
+Accumulator width,../06/README.md,Arithmetic and flow control,36 vs 37 signed Q24 bits,positive endpoint 34359738368,256 samples at +8,exact integer inequality,Reject out-of-range inputs
+Local failure stage,../02/tables/primary_misses.csv,all rows by first winner change,stored64 to sub16 to square to serial vs matched32,18 addition and 2 subtraction,20 local misses,descriptive,Ordered attribution depends on replacement order
+Development selection,../03/cells.csv,group by mode sum errors and max pct,serial two vs dim vs interval vs tree2,76 vs 57 vs 0 vs 0,69120 final labels per policy,descriptive,Reused problems for selection
+Development peak retry rate,../03/cells.csv,max pct per mode,dim vs interval vs tree2,1.4583% vs 70.75% vs 0.8681%,28800 rows per cell,descriptive,No hardware costs
+Fixed gap failure,../03/development.log,fixed-gap counterexample,half orders vs FP32,wrong center past trigger,one constructed point,deterministic,Squares below the flush threshold
+Primary improvement,../05/paired.csv,cell=11 panel=five,serial two minus tree2 against always,165 vs 0 or 0.859375 pp,19200 labels in 100 problems,0.442708 to 1.364583 pp,Whole-problem paired bootstrap
+Sensitivity,../05/paired.csv,cell=11 panel=five omit=83,serial two minus tree2 excluding largest contributor,130 or 0.683923 pp,19008 labels in 99 problems,descriptive,Post-removal result supplements primary
+Matched agreement,../05/summary.csv,cell<12 panel=five sum errors,two vs tree2 against always,269 vs 0,230400 labels per mode,descriptive,No population guarantee
+Affected problems,../05/summary.csv,cell<12 panel=five mode=tree2,tree2 vs always,0 per cell,100 independent problems per cell,one-sided upper 2.9513% per cell,Pointwise binomial bound
+Five-pass table,../05/raw.csv.gz,cell<12 panel=five group by mode,never equal one two tree2 always vs matched,2223 1546 656 269 0 0,230400 labels per method,descriptive,Individual labels within a problem are dependent
+Local corrections,../05/raw.csv.gz,cell<12 panel=five mode=tree2 sum raw miss retries,FP32 at own centers,548 initial and 0 remaining after 4054 retries,1152000 point-passes,descriptive,Post hoc raw total
+Peak retry rate,../05/summary.csv,cell=11 panel=five mode=tree2,1% cell mean budget,875 or 0.911458%,96000 point-passes,0.842708 to 0.981250%,Pointwise and specific to workload
+Individual budget,../05/raw.csv.gz,cell=11 panel=five mode=tree2 retries>9.6,1% per problem,40 over with maximum 18 of 960,100 problems,descriptive,Post hoc and outside decision rule
+Alternative references,../05/summary.csv,cell<12 panel=five mode=tree2,continuous vs encoded FP64,402 vs 106,230400 labels per reference,descriptive,Disagreements can overlap
+SSE difference,../05/paired.csv,cell=11 panel=five,tree2 minus serial two,0.226094 with 16 better and 10 worse,100 whole problems,-0.983191 to 1.558520,Original units and post-update centers
+Adjusted Rand index,../05/summary.csv,cell=11 panel=five mode=tree2 ari64,continuous FP64,0.991662,100 problems,descriptive,Agreement need not imply lower SSE
+Stopping,../05/summary.csv,cell<12 panel=stop,two vs tree2 against always,459 vs 0 and tree2 vs continuous 647,230400 labels,descriptive,Each path stops at its own endpoint
+Radar,../05/summary.csv,cell=12 panel=five,two vs tree2 against always,0 vs 0 and 51 tree retries,7680 labels and 38400 point-passes,descriptive,30 starts on one fixed sample
+Historical scaling,../../bands.csv,scale=all,raw vs B8 against continuous,4162 vs 92,38400 labels,descriptive,Extreme scales dominate the gain
+Historical middle band,../../bands.csv,scale=middle,raw vs B8 against continuous,29 vs 29,19968 labels across 104 problems,descriptive,No net benefit in this band
+Historical worsening,../../claims.csv,p4 worse seeds and excess errors,B8 vs raw,seed 1094 adds one error,200 draws,descriptive,Global scaling can worsen one problem
+Input loss,../02/tables/outliers.csv,peak=128 and peak=8192,none vs all,3 to 0 and 3 to 3,6 points per peak,deterministic,Retry cannot restore lost coordinates
+Simulation,../06/simulation.log,final PASS,Icarus vs expected test vectors,26 legacy and 18 complete D2 and 192 arithmetic checks,all listed cases,test coverage,No complete D13 or D64 system verification
+Physical performance,../07/README.md,measurement boundaries,no-retry vs tree2 vs all FP32,unmeasured,zero routed designs,unavailable,No synthesis speedup area or energy claim

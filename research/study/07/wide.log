@@ -1,0 +1,39 @@
+Successfully installed numpy-2.5.0
+Python 3.12.3
+FIXTURE DEV02-D13-S0125-K3-R00 d13_m0 shift 1 requests 0 repairs 0
+FIXTURE DEV02-D13-S0125-K3-R00 d13_m1 shift 1 requests 6 repairs 1
+FIXTURE DEV02-D13-S0125-K3-R00 d13_m2 shift 1 requests 960 repairs 1
+FIXTURE DEV02-D64-S0125-K3-R00 d64_m0 shift 0 requests 0 repairs 0
+FIXTURE DEV02-D64-S0125-K3-R00 d64_m1 shift 0 requests 5 repairs 0
+FIXTURE DEV02-D64-S0125-K3-R00 d64_m2 shift 0 requests 960 repairs 3
+Icarus Verilog version 12.0 (stable) ()
+Icarus Verilog runtime version 12.0 (stable) ()
+FP32 PASS D=          4
+FP32 PASS D=         13
+FP32 PASS D=         32
+FP32 PASS D=         64
+PASS D=2 mode=1 N=256 commits=768 requests=768 clocks=3075
+PASS D=2 mode=1 N=256 commits=768 requests=768 clocks=3075
+PASS D=2 mode=1 N=256 commits=768 requests=768 clocks=3075
+PASS D=2 mode=1 N=256 commits=768 requests=768 clocks=3075
+PASS D=2 mode=1 N=256 commits=768 requests=768 clocks=3075
+PASS D=2 mode=1 N=256 commits=256 requests=256 clocks=1027
+PASS D=2 mode=1 N=256 commits=256 requests=256 clocks=1027
+PASS D=2 mode=0 N=256 commits=768 requests=0 clocks=774
+PASS D=2 mode=2 N=256 commits=768 requests=768 clocks=3075
+PASS D=2 mode=1 N=256 commits=768 requests=256 clocks=1543
+PASS D=2 mode=1 N=256 commits=768 requests=0 clocks=774
+PASS D=2 mode=1 N=5 commits=15 requests=3 clocks=29
+PASS D=2 mode=1 N=5 commits=15 requests=3 clocks=29
+PASS D=2 mode=1 N=5 commits=10 requests=3 clocks=22
+PASS D=2 mode=1 N=5 commits=10 requests=3 clocks=22
+PASS D=2 mode=0 N=5 commits=15 requests=0 clocks=21
+PASS D=2 mode=2 N=5 commits=15 requests=15 clocks=63
+PASS D=2 mode=1 N=5 commits=15 requests=3 clocks=29
+PASS D=13 mode=0 N=192 commits=960 requests=0 clocks=970
+PASS D=13 mode=1 N=192 commits=960 requests=6 clocks=985
+PASS D=13 mode=2 N=192 commits=960 requests=960 clocks=3843
+PASS D=64 mode=0 N=192 commits=960 requests=0 clocks=970
+PASS D=64 mode=1 N=192 commits=960 requests=5 clocks=983
+PASS D=64 mode=2 N=192 commits=960 requests=960 clocks=3843
+PASS 26 legacy benches, 192 FP32 rows, 18 D2 system cases and 6 D13/D64 system cases

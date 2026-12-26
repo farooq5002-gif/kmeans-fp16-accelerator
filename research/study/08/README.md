@@ -25,7 +25,7 @@ The middle scale band showed equal aggregate error counts with and without shift
 | 07 | [Physical measurement plan and missing evidence](../07/) |
 | 08 | [Change log and reference checks](CHANGES.md) |
 
-All numerical controls are software. The RTL simulation covers two-dimensional systems and separate FP32 arithmetic vectors through 64 features. No comparison design has been synthesized in this study. Complete D13 and D64 simulations, matched routing reports, host transfer measurements and representative throughput tests remain open. No priority, deployment or universal correctness claim follows.
+All numerical controls are software. The 25 December draft reports two-dimensional systems and separate FP32 arithmetic vectors through 64 features. On 26 December, [all six additional D13 and D64 system simulations passed](../07/README.md). This addendum leaves the archived article and the locked numerical results unchanged. No comparison design has been synthesized in this study. Matched routing reports, host transfer measurements and representative throughput tests remain open. No priority, deployment or universal correctness claim follows.
 
 Run these read-only checks from this directory with Python 3 and assertions enabled. They use the recorded cohort. The second check tests the manuscript totals and printed estimates. It does not repeat the bootstrap.
 

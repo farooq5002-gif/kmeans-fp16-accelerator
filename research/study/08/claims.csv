@@ -22,5 +22,6 @@ Historical scaling,../../bands.csv,scale=all,raw vs B8 against continuous,4162 v
 Historical middle band,../../bands.csv,scale=middle,raw vs B8 against continuous,29 vs 29,19968 labels across 104 problems,descriptive,No net benefit in this band
 Historical worsening,../../claims.csv,p4 worse seeds and excess errors,B8 vs raw,seed 1094 adds one error,200 draws,descriptive,Global scaling can worsen one problem
 Input loss,../02/tables/outliers.csv,peak=128 and peak=8192,none vs all,3 to 0 and 3 to 3,6 points per peak,deterministic,Retry cannot restore lost coordinates
-Simulation,../06/simulation.log,final PASS,Icarus vs expected test vectors,26 legacy and 18 complete D2 and 192 arithmetic checks,all listed cases,test coverage,No complete D13 or D64 system verification
+Simulation,../06/simulation.log,final PASS,Icarus vs expected test vectors,26 legacy and 18 complete D2 and 192 arithmetic checks,all listed cases,test coverage,Original draft predates follow-up system tests
 Physical performance,../07/README.md,measurement boundaries,no-retry vs tree2 vs all FP32,unmeasured,zero routed designs,unavailable,No synthesis speedup area or energy claim
+Follow-up simulation,../07/wide.log,D=13 or D=64 N=192,no retry vs tree2 vs all FP32,970 vs 985 vs 3843 at D13 and 970 vs 983 vs 3843 at D64,960 assignments per configuration,deterministic,One draw per dimension under periodic stalls
